@@ -37,6 +37,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
+  detectVehicleSegment,
+  VEHICLE_SEGMENTS,
+  ALL_PREDEFINED_MAKES,
+  type CarSegmentType,
+} from "@/lib/constants/vehicle-segments";
+import {
   showToast,
   showPendingInspectionModal,
   showOrderActiveModal,
@@ -123,12 +129,25 @@ export default function DealerPackageFormPage() {
   const [geoData, setGeoData] = useState<{ latitude: number | null; longitude: number | null; captured_at: string } | null>(null);
 
   // Step 5: Package Plan Selection State
-  const [selectedSegment, setSelectedSegment] = useState<string>("Basic");
+  const [selectedSegment, setSelectedSegment] = useState<CarSegmentType>("Basic");
+  const [allowTierOverride, setAllowTierOverride] = useState(false);
   const [plans, setPlans] = useState<any[]>([]);
   const [isLoadingPlans, setIsLoadingPlans] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<any | null>(null);
   const [dealerPayoutPercentage, setDealerPayoutPercentage] = useState<number>(0);
   const [expandedPlanId, setExpandedPlanId] = useState<number | string | null>(null);
+
+  // Auto-detect segment based on current vehicle make
+  const detectedSegment = React.useMemo(() => {
+    return detectVehicleSegment(formData.make);
+  }, [formData.make]);
+
+  // Synchronize selectedSegment whenever vehicle make is detected
+  useEffect(() => {
+    if (detectedSegment.isAutoDetected) {
+      setSelectedSegment(detectedSegment.segment);
+    }
+  }, [detectedSegment.segment, detectedSegment.isAutoDetected]);
 
   // Submission State
   const [isProcessing, setIsProcessing] = useState(false);
@@ -338,10 +357,16 @@ export default function DealerPackageFormPage() {
           year = Number(rc.mfg_year) || year;
         }
 
+        const fetchedMake = rc.vehicle_manufacturer_name || rc.maker || "Unknown Make";
+        const autoSeg = detectVehicleSegment(fetchedMake);
+        if (autoSeg.isAutoDetected) {
+          setSelectedSegment(autoSeg.segment);
+        }
+
         setFormData((prev) => ({
           ...prev,
           regNumber: rc.reg_no || rc.vehicle_number || regNo,
-          make: rc.vehicle_manufacturer_name || rc.maker || prev.make || "Unknown Make",
+          make: fetchedMake !== "Unknown Make" ? fetchedMake : prev.make || "Unknown Make",
           model: rc.model || prev.model || "Unknown Model",
           fuelType: normalizedFuel,
           registrationYear: year,
@@ -751,18 +776,35 @@ export default function DealerPackageFormPage() {
                       error={errors.regNumber}
                     />
 
-                    <Input
-                      label="Make *"
-                      placeholder="e.g. Maruti Suzuki, Hyundai"
-                      value={formData.make}
-                      readOnly={!isManualOverride}
-                      onChange={(e) => {
-                        setFormData({ ...formData, make: e.target.value });
-                        if (errors.make) setErrors((prev) => ({ ...prev, make: "" }));
-                      }}
-                      className={!isManualOverride ? "bg-slate-100/80 text-slate-700 cursor-not-allowed font-medium select-none border-slate-200 text-base sm:text-sm" : "text-base sm:text-sm"}
-                      error={errors.make}
-                    />
+                    <div>
+                      <Input
+                        label="Make *"
+                        placeholder="e.g. Maruti Suzuki, Mahindra, Hyundai"
+                        value={formData.make}
+                        readOnly={!isManualOverride}
+                        list="predefined-car-makes"
+                        onChange={(e) => {
+                          setFormData({ ...formData, make: e.target.value });
+                          if (errors.make) setErrors((prev) => ({ ...prev, make: "" }));
+                        }}
+                        className={!isManualOverride ? "bg-slate-100/80 text-slate-700 cursor-not-allowed font-medium select-none border-slate-200 text-base sm:text-sm" : "text-base sm:text-sm"}
+                        error={errors.make}
+                      />
+                      <datalist id="predefined-car-makes">
+                        {ALL_PREDEFINED_MAKES.map((m) => (
+                          <option key={m} value={m} />
+                        ))}
+                      </datalist>
+
+                      {detectedSegment.isAutoDetected && (
+                        <p className="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-lg px-2.5 py-1">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                          <span>
+                            Eligible Tier: <strong className="font-extrabold">{detectedSegment.tierLabel} ({detectedSegment.packageTitle})</strong>
+                          </span>
+                        </p>
+                      )}
+                    </div>
 
                     <Input
                       label="Model *"
@@ -1200,32 +1242,100 @@ export default function DealerPackageFormPage() {
                 )}
               </div>
 
-              {/* Tier Selection Tabs (Segmented control) */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  <span>Coverage Tier</span>
-                  <span className="text-primary font-semibold lowercase">tap to switch</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-                  {CAR_SEGMENTS.map((seg) => (
-                    <button
-                      key={seg.value}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSegment(seg.value);
-                      }}
-                      className={cn(
-                        "text-center py-2 px-2 sm:px-4 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap",
-                        selectedSegment === seg.value
-                          ? "bg-white text-slate-900 shadow-2xs font-black"
-                          : "text-slate-500 hover:text-slate-700"
-                      )}
-                    >
-                      {seg.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {/* Auto-detected Vehicle & Package Tier Showcase */}
+              {(() => {
+                const currentSegmentDef = VEHICLE_SEGMENTS[selectedSegment as CarSegmentType] || VEHICLE_SEGMENTS.Basic;
+                return (
+                  <div className="rounded-2xl border-2 border-primary/20 bg-gradient-to-br from-blue-50/80 via-slate-50 to-white p-3.5 sm:p-5 shadow-2xs space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider bg-primary text-white shadow-2xs">
+                            {currentSegmentDef.tierLabel} Tier
+                          </span>
+                          <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                            {currentSegmentDef.packageTitle}
+                          </span>
+                          {detectedSegment.isAutoDetected ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[10px] font-black text-emerald-800">
+                              <Check className="h-3 w-3 stroke-[3]" /> Auto-Selected for {formData.make}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                              Unlisted Make ({formData.make || "Unknown"})
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-600">
+                          Applicable to vehicle: <strong className="text-slate-900">{formData.make || "N/A"} {formData.model}</strong> • Reg: <strong className="text-slate-900">{formData.regNumber || "N/A"}</strong>
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setAllowTierOverride((v) => !v)}
+                        className="text-xs font-bold text-primary hover:text-secondary underline cursor-pointer self-start sm:self-center"
+                      >
+                        {allowTierOverride ? "Hide Tier Switcher" : "Change Tier Manually"}
+                      </button>
+                    </div>
+
+                    {/* Vehicle Profile info */}
+                    <div className="rounded-xl bg-white border border-slate-200/90 p-2.5 sm:p-3 text-xs text-slate-600 flex items-start gap-2.5 shadow-2xs">
+                      <Car className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-bold text-slate-900">Vehicle Profile: </span>
+                        <span>{currentSegmentDef.profile}</span>
+                      </div>
+                    </div>
+
+                    {/* Manual Tier Switcher if override is requested or make is unlisted */}
+                    {(allowTierOverride || !detectedSegment.isAutoDetected) && (
+                      <div className="pt-2.5 border-t border-slate-200 space-y-2 animate-in fade-in duration-200">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Select Coverage Tier Manually:
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          {CAR_SEGMENTS.map((seg) => {
+                            const isChosen = selectedSegment === seg.value;
+                            const def = VEHICLE_SEGMENTS[seg.value as CarSegmentType];
+                            return (
+                              <button
+                                key={seg.value}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedSegment(seg.value as CarSegmentType);
+                                  setSelectedPlan(null);
+                                }}
+                                className={cn(
+                                  "text-left p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-1",
+                                  isChosen
+                                    ? "border-primary bg-primary/10 ring-2 ring-primary/30 text-slate-900 shadow-2xs"
+                                    : "border-slate-200 bg-white hover:border-slate-300 text-slate-600"
+                                )}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="font-black text-xs text-slate-900">{seg.label} Tier</span>
+                                  {isChosen && <Check className="h-3.5 w-3.5 text-primary stroke-[3]" />}
+                                </div>
+                                <span className="text-[11px] font-semibold text-slate-700">
+                                  {def.packageTitle}
+                                </span>
+                                <span className="text-[10px] text-slate-500 line-clamp-2">
+                                  {def.profile}
+                                </span>
+                                <span className="text-[9px] text-slate-400 font-semibold truncate mt-0.5">
+                                  {def.makes.slice(0, 4).join(", ")}...
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {errors.package && (
                 <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
