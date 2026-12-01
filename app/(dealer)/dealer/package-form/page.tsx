@@ -47,6 +47,9 @@ import {
   showOrderActiveModal,
   showOrderErrorModal,
 } from "@/lib/swal";
+import { LiveCameraModal } from "@/components/ui/live-camera-modal";
+
+const DRAFT_STORAGE_KEY = "dealer_package_form_draft";
 
 const CAR_SEGMENTS = [
   { label: "Gold", value: "Basic" },
@@ -126,6 +129,12 @@ export default function DealerPackageFormPage() {
   });
 
   const [geoData, setGeoData] = useState<{ latitude: number | null; longitude: number | null; captured_at: string } | null>(null);
+  const [activeCameraAngle, setActiveCameraAngle] = useState<{
+    key: keyof typeof files;
+    label: string;
+    guide: string;
+  } | null>(null);
+  const [hasRestoredDraft, setHasRestoredDraft] = useState(false);
 
   // Step 5: Package Plan Selection State
   const [selectedSegment, setSelectedSegment] = useState<CarSegmentType>("Basic");
@@ -149,6 +158,58 @@ export default function DealerPackageFormPage() {
 
   // Submission State
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // Restore draft form state on mount (prevents accidental reset if mobile browser reloads)
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw);
+        if (draft?.formData) {
+          setFormData((prev) => ({ ...prev, ...draft.formData }));
+        }
+        if (typeof draft?.currentStep === "number" && draft.currentStep >= 1 && draft.currentStep <= 5) {
+          setCurrentStep(draft.currentStep);
+        }
+        if (typeof draft?.isVehicleFetched === "boolean") {
+          setIsVehicleFetched(draft.isVehicleFetched);
+        }
+        if (typeof draft?.isManualOverride === "boolean") {
+          setIsManualOverride(draft.isManualOverride);
+        }
+        if (draft?.selectedSegment) {
+          setSelectedSegment(draft.selectedSegment);
+        }
+        if (draft?.geoData) {
+          setGeoData(draft.geoData);
+        }
+      }
+    } catch {
+      // Ignore corrupt draft
+    } finally {
+      setHasRestoredDraft(true);
+    }
+  }, []);
+
+  // Persist draft form state to sessionStorage
+  useEffect(() => {
+    if (!hasRestoredDraft) return;
+    try {
+      sessionStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          currentStep,
+          formData,
+          isVehicleFetched,
+          isManualOverride,
+          selectedSegment,
+          geoData,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [hasRestoredDraft, currentStep, formData, isVehicleFetched, isManualOverride, selectedSegment, geoData]);
 
   // Fetch Dealer Commission
   useEffect(() => {
@@ -215,17 +276,20 @@ export default function DealerPackageFormPage() {
     );
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, key: keyof typeof files) => {
-    if (e.target.files && e.target.files[0]) {
-      const selected = e.target.files[0];
-      setFiles((prev) => ({ ...prev, [key]: selected }));
-      if (filePreviews[key]) {
-        URL.revokeObjectURL(filePreviews[key]!);
-      }
-      const url = URL.createObjectURL(selected);
-      setFilePreviews((prev) => ({ ...prev, [key]: url }));
-      if (!geoData) captureGeoLocation();
+  const handleLivePhotoCapture = (key: keyof typeof files, selected: File) => {
+    setFiles((prev) => ({ ...prev, [key]: selected }));
+    if (filePreviews[key]) {
+      URL.revokeObjectURL(filePreviews[key]!);
     }
+    const url = URL.createObjectURL(selected);
+    setFilePreviews((prev) => ({ ...prev, [key]: url }));
+    if (!geoData) captureGeoLocation();
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const clean = { ...prev };
+      delete clean[key];
+      return clean;
+    });
   };
 
   const removeSingleFile = (key: keyof typeof files, e: React.MouseEvent) => {
@@ -513,6 +577,12 @@ export default function DealerPackageFormPage() {
       };
 
       const purchase = await packagesApi.submitDealerPackageOrder(payload);
+
+      try {
+        sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
 
       if (purchase?.status === "PendingInspection") {
         showToast("info", `Order ${purchase?.order_number || ""} saved (Pending Inspection)`);
@@ -1119,11 +1189,11 @@ export default function DealerPackageFormPage() {
               {/* Photo Cards Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
                 {[
-                  { key: "front", label: "Front View" },
-                  { key: "rear", label: "Rear View" },
-                  { key: "left", label: "Left Side" },
-                  { key: "right", label: "Right Side" },
-                  { key: "odometer", label: "Odometer" },
+                  { key: "front", label: "Front View", guide: "Capture full front bumper, hood & license plate" },
+                  { key: "rear", label: "Rear View", guide: "Capture complete rear trunk, taillights & plate" },
+                  { key: "left", label: "Left Side", guide: "Capture full left profile from front to rear" },
+                  { key: "right", label: "Right Side", guide: "Capture full right profile from front to rear" },
+                  { key: "odometer", label: "Odometer", guide: "Capture clear dashboard odometer reading" },
                 ].map((img) => {
                   const hasFile = Boolean(files[img.key as keyof typeof files]);
                   const previewUrl = filePreviews[img.key as keyof typeof filePreviews];
@@ -1131,8 +1201,27 @@ export default function DealerPackageFormPage() {
 
                   return (
                     <div key={img.key} className="relative">
-                      <label
-                        className={`relative flex flex-col items-center justify-center h-28 sm:h-36 border-2 rounded-2xl cursor-pointer transition-all overflow-hidden ${
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() =>
+                          setActiveCameraAngle({
+                            key: img.key as keyof typeof files,
+                            label: img.label,
+                            guide: img.guide,
+                          })
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setActiveCameraAngle({
+                              key: img.key as keyof typeof files,
+                              label: img.label,
+                              guide: img.guide,
+                            });
+                          }
+                        }}
+                        className={`relative flex flex-col items-center justify-center h-28 sm:h-36 border-2 rounded-2xl cursor-pointer transition-all overflow-hidden select-none ${
                           hasFile
                             ? "border-primary ring-2 ring-primary/25 shadow-md bg-slate-900"
                             : hasError
@@ -1152,7 +1241,7 @@ export default function DealerPackageFormPage() {
                                 {img.label}
                               </span>
                               <span className="text-[9px] font-medium text-blue-200 group-hover:underline">
-                                Change
+                                Retake
                               </span>
                             </div>
                           </div>
@@ -1170,23 +1259,10 @@ export default function DealerPackageFormPage() {
                             >
                               {img.label}
                             </span>
-                            <span className="text-[9px] text-slate-400 mt-0.5">Upload</span>
+                            <span className="text-[9px] text-slate-400 mt-0.5">Live Camera</span>
                           </div>
                         )}
-
-                        <input
-                          type="file"
-                          className="hidden"
-                          accept="image/*"
-                          capture="environment"
-                          onChange={(e) => {
-                            handleFileChange(e, img.key as keyof typeof files);
-                            if (errors[img.key]) {
-                              setErrors((prev) => ({ ...prev, [img.key]: "" }));
-                            }
-                          }}
-                        />
-                      </label>
+                      </div>
 
                       {hasFile && (
                         <>
@@ -1207,6 +1283,20 @@ export default function DealerPackageFormPage() {
                   );
                 })}
               </div>
+
+              {/* Live Camera Viewfinder Modal */}
+              {activeCameraAngle && (
+                <LiveCameraModal
+                  isOpen={Boolean(activeCameraAngle)}
+                  onClose={() => setActiveCameraAngle(null)}
+                  title={activeCameraAngle.label}
+                  guideText={activeCameraAngle.guide}
+                  onCapture={(file) => {
+                    handleLivePhotoCapture(activeCameraAngle.key, file);
+                    setActiveCameraAngle(null);
+                  }}
+                />
+              )}
             </div>
           )}
 
@@ -1428,7 +1518,14 @@ export default function DealerPackageFormPage() {
                 type="button"
                 variant="outline"
                 className="font-bold w-full sm:w-36 border-slate-200 hover:bg-slate-50 h-12 sm:h-11 cursor-pointer text-sm"
-                onClick={() => router.push("/dealer/packages")}
+                onClick={() => {
+                  try {
+                    sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+                  } catch {
+                    // Ignore storage errors
+                  }
+                  router.push("/dealer/packages");
+                }}
               >
                 Cancel
               </Button>

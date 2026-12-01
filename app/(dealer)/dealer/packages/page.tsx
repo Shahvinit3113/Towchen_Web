@@ -43,6 +43,7 @@ import Swal, {
   showOrderActiveModal,
   showOrderErrorModal,
 } from "@/lib/swal";
+import { LiveCameraModal } from "@/components/ui/live-camera-modal";
 
 const CAR_SEGMENTS = [
   { label: "Gold", value: "Basic" },
@@ -161,6 +162,11 @@ export default function DealerPackagesPage() {
 
   const [geoData, setGeoData] = useState<{ latitude: number | null; longitude: number | null; captured_at: string } | null>(null);
   const [isCapturingGeo, setIsCapturingGeo] = useState(false);
+  const [activeCameraAngle, setActiveCameraAngle] = useState<{
+    key: keyof typeof files;
+    label: string;
+    guide: string;
+  } | null>(null);
 
   // Validation errors
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -222,16 +228,16 @@ export default function DealerPackagesPage() {
     );
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, key: keyof typeof files) => {
-    if (e.target.files && e.target.files[0]) {
-      const selected = e.target.files[0];
-      setFiles((prev) => ({ ...prev, [key]: selected }));
-      if (filePreviews[key]) {
-        URL.revokeObjectURL(filePreviews[key]!);
-      }
-      const url = URL.createObjectURL(selected);
-      setFilePreviews((prev) => ({ ...prev, [key]: url }));
-      if (!geoData) captureGeoLocation(); // Capture once when an image is selected
+  const handleLivePhotoCapture = (key: keyof typeof files, selected: File) => {
+    setFiles((prev) => ({ ...prev, [key]: selected }));
+    if (filePreviews[key]) {
+      URL.revokeObjectURL(filePreviews[key]!);
+    }
+    const url = URL.createObjectURL(selected);
+    setFilePreviews((prev) => ({ ...prev, [key]: url }));
+    if (!geoData) captureGeoLocation(); // Capture once when an image is selected
+    if (errors[key]) {
+      setErrors((prev) => ({ ...prev, [key]: '' }));
     }
   };
 
@@ -1516,11 +1522,11 @@ export default function DealerPackagesPage() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                   {[
-                    { key: 'front', label: 'Front View' },
-                    { key: 'rear', label: 'Rear View' },
-                    { key: 'left', label: 'Left Side' },
-                    { key: 'right', label: 'Right Side' },
-                    { key: 'odometer', label: 'Odometer' },
+                    { key: 'front', label: 'Front View', guide: 'Capture full front bumper, hood & license plate' },
+                    { key: 'rear', label: 'Rear View', guide: 'Capture complete rear trunk, taillights & plate' },
+                    { key: 'left', label: 'Left Side', guide: 'Capture full left profile from front to rear' },
+                    { key: 'right', label: 'Right Side', guide: 'Capture full right profile from front to rear' },
+                    { key: 'odometer', label: 'Odometer', guide: 'Capture clear dashboard odometer reading' },
                   ].map((img) => {
                     const hasFile = Boolean(files[img.key as keyof typeof files]);
                     const previewUrl = filePreviews[img.key as keyof typeof filePreviews];
@@ -1528,8 +1534,27 @@ export default function DealerPackagesPage() {
 
                     return (
                       <div key={img.key} className="relative">
-                        <label
-                          className={`relative flex flex-col items-center justify-center h-28 sm:h-32 border-2 rounded-xl cursor-pointer transition-all overflow-hidden ${
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() =>
+                            setActiveCameraAngle({
+                              key: img.key as keyof typeof files,
+                              label: img.label,
+                              guide: img.guide,
+                            })
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setActiveCameraAngle({
+                                key: img.key as keyof typeof files,
+                                label: img.label,
+                                guide: img.guide,
+                              });
+                            }
+                          }}
+                          className={`relative flex flex-col items-center justify-center h-28 sm:h-32 border-2 rounded-xl cursor-pointer transition-all overflow-hidden select-none ${
                             hasFile
                               ? 'border-primary ring-2 ring-primary/25 shadow-md bg-slate-900'
                               : hasError
@@ -1550,7 +1575,7 @@ export default function DealerPackagesPage() {
                                   {img.label}
                                 </span>
                                 <span className="text-[9px] font-medium text-blue-200 group-hover:underline">
-                                  Change
+                                  Retake
                                 </span>
                               </div>
                             </div>
@@ -1568,23 +1593,10 @@ export default function DealerPackagesPage() {
                               >
                                 {img.label}
                               </span>
-                              <span className="text-[9px] text-slate-400 mt-0.5">Click to upload</span>
+                              <span className="text-[9px] text-slate-400 mt-0.5">Live Camera</span>
                             </div>
                           )}
-
-                          <input
-                            type="file"
-                            className="hidden"
-                            accept="image/*"
-                            capture="environment"
-                            onChange={(e) => {
-                              handleFileChange(e, img.key as keyof typeof files);
-                              if (errors[img.key]) {
-                                setErrors((prev) => ({ ...prev, [img.key]: '' }));
-                              }
-                            }}
-                          />
-                        </label>
+                        </div>
 
                         {/* Badges and actions */}
                         {hasFile && (
@@ -1608,6 +1620,20 @@ export default function DealerPackagesPage() {
                     );
                   })}
                 </div>
+
+                {/* Live Camera Viewfinder Modal */}
+                {activeCameraAngle && (
+                  <LiveCameraModal
+                    isOpen={Boolean(activeCameraAngle)}
+                    onClose={() => setActiveCameraAngle(null)}
+                    title={activeCameraAngle.label}
+                    guideText={activeCameraAngle.guide}
+                    onCapture={(file) => {
+                      handleLivePhotoCapture(activeCameraAngle.key, file);
+                      setActiveCameraAngle(null);
+                    }}
+                  />
+                )}
               </div>
             )}
           </div>
