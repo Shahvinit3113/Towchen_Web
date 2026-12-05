@@ -100,31 +100,31 @@ export default function HomePage() {
 
   const testimonials = [
     {
-      name: "Marcus D.",
-      location: "Atlanta, GA",
+      name: "Karan Patel",
+      location: "Ahmedabad, GJ",
       review:
-        "Driver arrived in 18 minutes at 2am on a Sunday. Professional, fast, and my car was loaded without a scratch. Highly recommend.",
+        "Driver arrived in 18 minutes near SG Highway at 1:30 AM. Super professional and loaded my SUV onto the flatbed without a single scratch.",
       rating: 5,
     },
     {
-      name: "Sarah T.",
-      location: "Dallas, TX",
+      name: "Hetvi Desai",
+      location: "Surat, GJ",
       review:
-        "Used the estimate tool before calling — price matched exactly. No hidden fees. Best towing experience I've ever had.",
+        "Used the estimate tool before booking near Vesu — the final bill matched to the rupee. No hidden charges. Best towing experience I've had.",
       rating: 5,
     },
     {
-      name: "James R.",
-      location: "Miami, FL",
+      name: "Mihir Shah",
+      location: "Vadodara, GJ",
       review:
-        "Battery died in a parking garage. Tech showed up in 22 minutes, jumped the car, checked the charging system, and had me on my way.",
+        "My car battery died in an underground mall parking near Alkapuri. Technician reached in 20 minutes, jump-started it safely, and checked the alternator too.",
       rating: 5,
     },
     {
-      name: "Priya K.",
-      location: "Chicago, IL",
+      name: "Nidhi Jadeja",
+      location: "Rajkot, GJ",
       review:
-        "The app-like estimate widget sold me. Clear pricing upfront, real ETA, driver tracking. Feels like Uber for towing.",
+        "Clear upfront pricing in ₹, real-time driver tracking, and polite support on the Rajkot-Ahmedabad Highway. Truly feels like Uber for roadside help.",
       rating: 5,
     },
   ];
@@ -240,7 +240,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. WHAT WE DO (COMPLETE ROADSIDE COVERAGE) */}
+      {/* 3. WHAT WE DO (Services We Offer) */}
       <section className="py-10 sm:py-16 lg:py-20 bg-white" id="services">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12 lg:mb-16 space-y-2 sm:space-y-3">
@@ -248,7 +248,7 @@ export default function HomePage() {
               WHAT WE DO
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
-              Complete Roadside Coverage
+              Services We Offer
             </h2>
             <p className="text-xs sm:text-sm sm:text-base text-slate-600">
               From flatbed towing to emergency lockout — one call covers everything.
@@ -334,7 +334,7 @@ export default function HomePage() {
               <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-emerald-50 text-emerald-600 font-black text-base sm:text-lg flex items-center justify-center mx-auto shadow-xs">
                 03
               </div>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900">Vehicle Delivered</h3>
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900">Repaired or Towed</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 Real-time GPS tracking until your vehicle is safely delivered. Pay after service.
               </p>

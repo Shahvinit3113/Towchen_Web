@@ -732,6 +732,66 @@ export default function DealerPackageDetailPage() {
         </div>
       </div>
 
+      {/* 3.5. Pricing & Tax Breakdown */}
+      {order.amount !== undefined && (() => {
+        const baseAmount = Number(order.amount || 0);
+        const gstRate = 18;
+        const taxAmount =
+          order.tax_amount !== undefined && order.tax_amount !== null
+            ? Number(order.tax_amount)
+            : Math.round(((baseAmount * gstRate) / 100) * 100) / 100;
+        const finalAmount =
+          order.final_amount !== undefined && order.final_amount !== null
+            ? Number(order.final_amount)
+            : baseAmount + taxAmount;
+
+        return (
+          <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-2xs">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                  <CreditCard className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-slate-900 text-sm sm:text-base">
+                    Pricing & Tax Summary
+                  </h2>
+                  <p className="text-[11px] text-slate-400">
+                    Standard invoice calculation breakdown
+                  </p>
+                </div>
+              </div>
+              {order.payment_status && (
+                <Badge variant="primary" className="text-[10px] sm:text-xs font-semibold">
+                  {order.payment_status}
+                </Badge>
+              )}
+            </div>
+
+            <div className="pt-3 space-y-2 text-xs sm:text-sm">
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Package Plan Amount</span>
+                <span className="font-semibold text-slate-900">
+                  {formatCurrency(baseAmount)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Tax (GST @ {gstRate}%)</span>
+                <span className="font-semibold text-slate-900">
+                  {formatCurrency(taxAmount)}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-dashed border-slate-200 flex items-center justify-between">
+                <span className="font-bold text-slate-900">Final Amount</span>
+                <span className="text-base sm:text-lg font-black text-primary">
+                  {formatCurrency(finalAmount)}
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* 4. Customer Information & Vehicle Information */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3.5">
         {/* Customer Details Card */}

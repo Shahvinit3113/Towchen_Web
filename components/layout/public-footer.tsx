@@ -107,7 +107,7 @@ export function PublicFooter() {
               </li>
               <li>
                 <Link href="/contact" className="hover:text-white transition-colors">
-                  Become a Partner
+                  Inquire Now
                 </Link>
               </li>
               <li>

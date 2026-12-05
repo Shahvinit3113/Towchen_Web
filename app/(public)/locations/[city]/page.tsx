@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { constructMetadata } from "@/config/seo";
 import { METRO_LOCATIONS } from "@/lib/constants/locations";
-import { ALL_SERVICES } from "@/lib/constants/services";
 import { siteConfig } from "@/config/site";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +39,78 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
+interface LiveServiceCard {
+  id: string;
+  title: string;
+  description: string;
+  basePrice?: number;
+}
+
+async function getLiveBackendServices(): Promise<LiveServiceCard[]> {
+  const rawBaseUrl =
+    process.env.NEXT_PUBLIC_API_URL || "https://towchen-api-1.onrender.com";
+  const baseUrl = rawBaseUrl.replace(/\/+$/, "");
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
+
+    const res = await fetch(`${baseUrl}/service?include_sub_services=true`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+
+    clearTimeout(timeout);
+
+    if (!res.ok) return [];
+
+    const json = await res.json();
+    const data = json?.data ?? json;
+    if (!Array.isArray(data)) return [];
+
+    const cards: LiveServiceCard[] = [];
+
+    for (const s of data) {
+      if (Array.isArray(s.sub_services) && s.sub_services.length > 0) {
+        for (const sub of s.sub_services) {
+          if (sub.is_active !== false) {
+            cards.push({
+              id: `${s.id}-${sub.id}`,
+              title: sub.name,
+              description:
+                sub.description ||
+                s.description ||
+                `24/7 ${sub.name} assistance dispatched across the city.`,
+              basePrice:
+                sub.base_price !== undefined && sub.base_price !== null
+                  ? Number(sub.base_price)
+                  : undefined,
+            });
+          }
+        }
+      } else {
+        cards.push({
+          id: String(s.id),
+          title: s.name,
+          description:
+            s.description ||
+            `24/7 ${s.name} assistance dispatched across the city.`,
+          basePrice:
+            s.base_price !== undefined && s.base_price !== null
+              ? Number(s.base_price)
+              : undefined,
+        });
+      }
+    }
+
+    return cards;
+  } catch (err) {
+    console.warn("Failed to load live backend services:", err);
+    return [];
+  }
+}
+
 export default async function CityLocationPage({ params }: Props) {
   const { city } = await params;
   const hub = METRO_LOCATIONS.find((loc) => loc.slug === city);
@@ -47,6 +118,8 @@ export default async function CityLocationPage({ params }: Props) {
   if (!hub) {
     notFound();
   }
+
+  const liveServices = await getLiveBackendServices();
 
   return (
     <div className="py-12 md:py-16 space-y-16">
@@ -164,23 +237,39 @@ export default async function CityLocationPage({ params }: Props) {
         <h2 className="text-2xl font-bold text-slate-900 mb-6">
           Fleet Capabilities Available in {hub.city}
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {ALL_SERVICES.slice(0, 3).map((srv) => (
-            <div
-              key={srv.id}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3"
-            >
-              <h3 className="text-lg font-bold text-slate-900">{srv.title}</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                {srv.shortDesc}
-              </p>
-              <div className="pt-2 flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-900">From ₹{srv.basePrice}</span>
-                <span className="text-emerald-600 font-semibold">15m Dispatch</span>
+        {liveServices.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {liveServices.slice(0, 6).map((srv) => (
+              <div
+                key={srv.id}
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3"
+              >
+                <h3 className="text-lg font-bold text-slate-900">{srv.title}</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  {srv.description}
+                </p>
+                <div className="pt-2 flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-900">
+                    {srv.basePrice !== undefined
+                      ? `From ₹${srv.basePrice}`
+                      : "Transparent Pricing"}
+                  </span>
+                  <span className="text-emerald-600 font-semibold">
+                    {hub.responseTimeMinutes}m Dispatch
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+            Live services are currently unavailable. Please call dispatch or check our{" "}
+            <Link href="/services" className="text-primary font-semibold underline">
+              services directory
+            </Link>
+            .
+          </div>
+        )}
       </section>
     </div>
   );

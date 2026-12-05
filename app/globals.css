@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "sweetalert2/dist/sweetalert2.min.css";
 
 @theme {
   --color-primary: #003EF9;

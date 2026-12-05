@@ -35,7 +35,9 @@ import {
   RotateCcw,
   Loader2,
   Search,
+  Info,
 } from "lucide-react";
+import { VEHICLE_SEGMENTS, CarSegmentType } from "@/lib/constants/vehicle-segments";
 import Swal, {
   Toast,
   showToast,
@@ -46,9 +48,9 @@ import Swal, {
 import { LiveCameraModal } from "@/components/ui/live-camera-modal";
 
 const CAR_SEGMENTS = [
-  { label: "Gold", value: "Basic" },
-  { label: "Platinum", value: "Standard" },
-  { label: "Diamond", value: "Premium" },
+  { label: "Basic Vehicles", value: "Basic" },
+  { label: "Standard Vehicles", value: "Standard" },
+  { label: "Premium Vehicles", value: "Premium" },
 ] as const;
 
 const getSegmentLabel = (val: string) => {
@@ -535,7 +537,7 @@ export default function DealerPackagesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
         <div>
           <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
-            Dealer Packages
+            RSA Plans
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1">
             Choose from our roadside assistance plans and activate coverage for your customers.
@@ -557,6 +559,42 @@ export default function DealerPackagesPage() {
           </button>
         ))}
       </div>
+
+      {/* Segment Vehicle Information Panel */}
+      {(() => {
+        const segInfo = VEHICLE_SEGMENTS[segment as CarSegmentType];
+        if (!segInfo) return null;
+        return (
+          <div className="rounded-xl sm:rounded-2xl border border-blue-100 bg-blue-50/60 p-3.5 sm:p-5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+                  <Info className="h-4 w-4" />
+                </div>
+                <span className="text-xs sm:text-sm font-bold text-slate-900">
+                  {getSegmentLabel(segment)} — Eligible Vehicle Brands
+                </span>
+              </div>
+              <Badge variant="primary" className="text-[11px] font-semibold">
+                {segInfo.tierLabel} Tier
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {segInfo.profile}
+            </p>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {segInfo.makes.map((make) => (
+                <span
+                  key={make}
+                  className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 text-[11px] font-semibold text-slate-700 shadow-2xs"
+                >
+                  {make}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Plans Grid */}
       {isLoadingPlans ? (

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "sweetalert2/dist/sweetalert2.min.css";
 import { ReactQueryProvider } from "@/components/providers/query-provider";
 import { constructMetadata } from "@/config/seo";
 

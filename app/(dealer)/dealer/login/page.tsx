@@ -10,8 +10,7 @@ import { getClientSession, clearClientSession } from "@/lib/auth/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ShieldCheck, ArrowRight, Lock, Mail, AlertCircle } from "lucide-react";
+import { ArrowRight, Lock, Mail, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -38,13 +37,12 @@ export default function DealerLoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<DealerLoginFormData>({
     resolver: zodResolver(dealerLoginSchema),
     defaultValues: {
-      email: "dealer@towchen.com",
-      password: "Password@123",
+      email: "",
+      password: "",
     },
   });
 
@@ -62,24 +60,6 @@ export default function DealerLoginPage() {
 
   const onSubmit = (data: DealerLoginFormData) => {
     handleLogin(data);
-  };
-
-  const handleQuickDemoLogin = () => {
-    setValue("email", "dealer@towchen.com");
-    setValue("password", "Password@123");
-    handleLogin({
-      email: "dealer@towchen.com",
-      password: "Password@123",
-    });
-  };
-
-  const handleOfflineFallbackLogin = () => {
-    setValue("email", "partner@apexmotors.com");
-    setValue("password", "password123");
-    handleLogin({
-      email: "partner@apexmotors.com",
-      password: "password123",
-    });
   };
 
   return (
@@ -173,20 +153,6 @@ export default function DealerLoginPage() {
               <ArrowRight className="h-4 w-4 ml-1.5" />
             </Button>
           </form>
-
-          {/* Demo account badge */}
-          <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>Demo Dealer Credentials Loaded</span>
-            <button
-              type="button"
-              onClick={handleQuickDemoLogin}
-              className="cursor-pointer"
-            >
-              <Badge variant="success" className="hover:bg-emerald-100 transition-colors">
-                ⚡ Instant Demo Login
-              </Badge>
-            </button>
-          </div>
         </Card>
 
         {/* Back to Home */}
