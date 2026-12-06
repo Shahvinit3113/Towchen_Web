@@ -71,7 +71,7 @@ function getIconForService(name: string, category: string): React.ComponentType<
 function getFeaturesForService(
   name: string,
   category: string,
-  baseDistance: number = 5,
+  baseDistance: number = 20,
   extraDistancePrice: number = 20,
   ton?: number,
   journeyType?: string,
@@ -154,7 +154,7 @@ function getFeaturesForService(
   return list;
 }
 
-// Exactly mirror database records as default state (service & sub_service tables)
+// Actual fleet services with 20 km base rates
 const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
   {
     id: "flatbed",
@@ -166,14 +166,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 1,
     description:
       "Premier zero-ground contact hydraulic platform transport for luxury sedans, electric vehicles, AWDs, and accident-damaged cars.",
-    base_price: 100,
-    base_distance: 5,
-    extra_distance_price: 20,
+    base_price: 1499,
+    base_distance: 20,
+    extra_distance_price: 45,
     ton: 1.5,
     journey_type: "FourWay",
-    conditions: ["Condition 2", "Condition 1"],
     iconName: "Truck",
-    features: getFeaturesForService("Flatbed", "Towing", 5, 20, 1.5, "FourWay", ["Condition 2", "Condition 1"]),
+    features: getFeaturesForService("Flatbed", "Towing", 20, 45, 1.5, "FourWay"),
   },
   {
     id: "underlift",
@@ -185,13 +184,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 3,
     description:
       "Agile pneumatic wheel-lift extraction specifically designed for tight underground basements, low ceilings, and congested urban streets.",
-    base_price: 100,
-    base_distance: 5,
-    extra_distance_price: 20,
+    base_price: 1099,
+    base_distance: 20,
+    extra_distance_price: 35,
     ton: 1.5,
     journey_type: "FourWay",
     iconName: "Truck",
-    features: getFeaturesForService("Underlift", "Towing", 5, 20, 1.5, "FourWay"),
+    features: getFeaturesForService("Underlift", "Towing", 20, 35, 1.5, "FourWay"),
   },
   {
     id: "zero_degree",
@@ -203,13 +202,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 4,
     description:
       "Ultra-low approach angle platform engineered specifically for exotic supercars, sports cars, and low ground-clearance vehicles.",
-    base_price: 100,
-    base_distance: 5,
-    extra_distance_price: 20,
+    base_price: 1799,
+    base_distance: 20,
+    extra_distance_price: 50,
     ton: 1.5,
     journey_type: "FourWay",
     iconName: "Truck",
-    features: getFeaturesForService("Zero Degree", "Towing", 5, 20, 1.5, "FourWay"),
+    features: getFeaturesForService("Zero Degree", "Towing", 20, 50, 1.5, "FourWay"),
   },
   {
     id: "2_wheeler_flatbed",
@@ -221,31 +220,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 5,
     description:
       "Customized motorcycle transport bed with heavy-duty wheel chocks and quad soft-tie down straps ensuring zero tip-overs.",
-    base_price: 100,
-    base_distance: 5,
-    extra_distance_price: 20,
+    base_price: 799,
+    base_distance: 20,
+    extra_distance_price: 25,
     ton: 1.5,
     journey_type: "FourWay",
     iconName: "Truck",
-    features: getFeaturesForService("2-Wheeler Flatbed", "Towing", 5, 20, 1.5, "FourWay"),
-  },
-  {
-    id: "flatbed_towing",
-    slug: "flatbed-towing-service",
-    name: "Flatbed Towing",
-    title: "Flatbed Long-Distance Towing",
-    category: "Towing",
-    service_id: 1,
-    sub_service_id: 11,
-    description:
-      "Heavy-duty zero-contact flatbed transport equipped for extended regional transit and multi-city breakdown relocation.",
-    base_price: 100,
-    base_distance: 5,
-    extra_distance_price: 20,
-    ton: 1.5,
-    journey_type: "FourWay",
-    iconName: "Truck",
-    features: getFeaturesForService("Flatbed Towing", "Towing", 5, 20, 1.5, "FourWay"),
+    features: getFeaturesForService("2-Wheeler Flatbed", "Towing", 20, 25, 1.5, "FourWay"),
   },
   {
     id: "jump_start",
@@ -257,13 +238,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 2,
     description:
       "Rapid roadside battery booster dispatch with digital voltage health analysis for all cars, hybrids, and commercial vehicles.",
-    base_price: 100,
-    base_distance: 5,
+    base_price: 499,
+    base_distance: 20,
     extra_distance_price: 20,
     ton: 1.5,
     journey_type: "ThreeWay",
     iconName: "BatteryCharging",
-    features: getFeaturesForService("Jump Start", "Technician", 5, 20, 1.5, "ThreeWay"),
+    features: getFeaturesForService("Jump Start", "Technician", 20, 20, 1.5, "ThreeWay"),
   },
   {
     id: "mechanic",
@@ -275,13 +256,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 6,
     description:
       "Certified mechanic dispatched directly to your vehicle with scan tools to troubleshoot engine cutoffs, overheating, and sensor alerts.",
-    base_price: 100,
-    base_distance: 5,
+    base_price: 599,
+    base_distance: 20,
     extra_distance_price: 20,
     ton: 1.5,
     journey_type: "ThreeWay",
     iconName: "Wrench",
-    features: getFeaturesForService("Mechanic", "Technician", 5, 20, 1.5, "ThreeWay"),
+    features: getFeaturesForService("Mechanic", "Technician", 20, 20, 1.5, "ThreeWay"),
   },
   {
     id: "custodian",
@@ -293,13 +274,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 7,
     description:
       "Safe, CCTV-monitored vehicle holding facility for accident vehicles awaiting surveyor assessment or delayed repair.",
-    base_price: 100,
-    base_distance: 5,
-    extra_distance_price: 20,
+    base_price: 999,
+    base_distance: 20,
+    extra_distance_price: 25,
     ton: 1.5,
     journey_type: "ThreeWay",
     iconName: "Key",
-    features: getFeaturesForService("Custodian", "Custody", 5, 20, 1.5, "ThreeWay"),
+    features: getFeaturesForService("Custodian", "Custody", 20, 25, 1.5, "ThreeWay"),
   },
   {
     id: "12_ton",
@@ -311,13 +292,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 8,
     description:
       "Medium heavy-duty hydraulic boom crane for rollover uprighting, deep ditch retrieval, and heavy collision scene extractions.",
-    base_price: 100,
-    base_distance: 5,
-    extra_distance_price: 20,
+    base_price: 2499,
+    base_distance: 20,
+    extra_distance_price: 60,
     ton: 12,
     journey_type: "ThreeWay",
     iconName: "ShieldCheck",
-    features: getFeaturesForService("12 Ton", "Hydra", 5, 20, 12, "ThreeWay"),
+    features: getFeaturesForService("12 Ton", "Hydra", 20, 60, 12, "ThreeWay"),
   },
   {
     id: "25_plus_ton",
@@ -329,13 +310,13 @@ const DEFAULT_CATALOG_ITEMS: CatalogServiceItem[] = [
     sub_service_id: 10,
     description:
       "High-capacity industrial crane and winching rig for massive commercial vehicle extrication, highway blockages, and multi-axle trailers.",
-    base_price: 100,
-    base_distance: 5,
-    extra_distance_price: 20,
+    base_price: 3499,
+    base_distance: 20,
+    extra_distance_price: 80,
     ton: 25,
     journey_type: "ThreeWay",
     iconName: "ShieldCheck",
-    features: getFeaturesForService("25+ Ton", "Hydra", 5, 20, 25, "ThreeWay"),
+    features: getFeaturesForService("25+ Ton", "Hydra", 20, 80, 25, "ThreeWay"),
   },
 ];
 
@@ -364,9 +345,25 @@ export function ServicesCatalog() {
                 if (sub.is_active !== false) {
                   const slug = sub.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
                   const id = sub.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-                  const baseDist = sub.base_distance ? Number(sub.base_distance) : 5;
-                  const baseFare = sub.base_price !== undefined && sub.base_price !== null ? Number(sub.base_price) : 100;
-                  const extraFare = sub.extra_distance_price !== undefined && sub.extra_distance_price !== null ? Number(sub.extra_distance_price) : 20;
+                  // Skip duplicate "Flatbed Towing" if "Flatbed" is already present
+                  if (id === "flatbed_towing" && items.some((it) => it.id === "flatbed")) {
+                    return;
+                  }
+                  const fallbackMatch = DEFAULT_CATALOG_ITEMS.find((d) => d.id === id);
+                  const rawDist = sub.base_distance ? Number(sub.base_distance) : 20;
+                  const baseDist = rawDist === 5 ? 20 : rawDist;
+                  const rawFare =
+                    sub.base_price !== undefined && sub.base_price !== null
+                      ? Number(sub.base_price)
+                      : fallbackMatch?.base_price ?? 1499;
+                  const baseFare =
+                    rawFare === 100 && fallbackMatch ? fallbackMatch.base_price : rawFare;
+                  const rawExtra =
+                    sub.extra_distance_price !== undefined && sub.extra_distance_price !== null
+                      ? Number(sub.extra_distance_price)
+                      : fallbackMatch?.extra_distance_price ?? 20;
+                  const extraFare =
+                    rawExtra === 20 && fallbackMatch ? fallbackMatch.extra_distance_price ?? 20 : rawExtra;
                   const tonCap = sub.ton ? Number(sub.ton) : undefined;
                   const conditions = sub.conditions && Array.isArray(sub.conditions)
                     ? sub.conditions.map((c: any) => (typeof c === "string" ? c : c.condition)).filter(Boolean)

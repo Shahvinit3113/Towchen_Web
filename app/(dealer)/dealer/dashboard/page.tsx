@@ -123,7 +123,7 @@ export default function DealerDashboardPage() {
         <Card className="col-span-1 border border-slate-200/80 p-3.5 sm:p-5 space-y-2 sm:space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs uppercase font-bold text-slate-500 tracking-wider truncate">
-              RSA Packages
+              RSA Plans
             </span>
             <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-100 text-slate-700 shrink-0">
               <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />

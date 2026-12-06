@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { packagesApi } from "@/lib/api/packages";
 import { dealerApi } from "@/lib/api/dealer";
 import { vehiclesApi } from "@/lib/api/vehicles";
@@ -36,6 +37,7 @@ import {
   Loader2,
   Search,
   Info,
+  Plus,
 } from "lucide-react";
 import { VEHICLE_SEGMENTS, CarSegmentType } from "@/lib/constants/vehicle-segments";
 import Swal, {
@@ -540,9 +542,16 @@ export default function DealerPackagesPage() {
             RSA Plans
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1">
-            Choose from our roadside assistance plans and activate coverage for your customers.
+            Explore our roadside assistance plans and coverage benefits for your customers.
           </p>
         </div>
+
+        <Link href="/dealer/package-form" className="self-start sm:self-auto shrink-0">
+          <Button size="sm" className="font-bold gap-1.5 rounded-xl shadow-sm cursor-pointer">
+            <Plus className="h-4 w-4" />
+            <span>Create New Package</span>
+          </Button>
+        </Link>
       </div>
 
       {/* Segment Tabs */}
@@ -565,28 +574,26 @@ export default function DealerPackagesPage() {
         const segInfo = VEHICLE_SEGMENTS[segment as CarSegmentType];
         if (!segInfo) return null;
         return (
-          <div className="rounded-xl sm:rounded-2xl border border-blue-100 bg-blue-50/60 p-3.5 sm:p-5 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-                  <Info className="h-4 w-4" />
-                </div>
-                <span className="text-xs sm:text-sm font-bold text-slate-900">
-                  {getSegmentLabel(segment)} — Eligible Vehicle Brands
+          <div className="rounded-xl border border-blue-100 bg-blue-50/50 px-3 py-2 sm:px-3.5 sm:py-2.5 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Info className="h-3.5 w-3.5 text-primary shrink-0" />
+                <span className="text-xs font-bold text-slate-900">
+                  {getSegmentLabel(segment)}
+                </span>
+                <span className="text-[11px] text-slate-500 truncate hidden sm:inline">
+                  — {segInfo.profile}
                 </span>
               </div>
-              <Badge variant="primary" className="text-[11px] font-semibold">
+              <Badge variant="primary" className="text-[10px] py-0 px-2 font-semibold shrink-0">
                 {segInfo.tierLabel} Tier
               </Badge>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {segInfo.profile}
-            </p>
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
+            <div className="flex flex-wrap gap-1">
               {segInfo.makes.map((make) => (
                 <span
                   key={make}
-                  className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 text-[11px] font-semibold text-slate-700 shadow-2xs"
+                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200/80 text-[10px] font-semibold text-slate-700"
                 >
                   {make}
                 </span>
@@ -647,30 +654,6 @@ export default function DealerPackagesPage() {
                     <Badge variant="secondary" className="text-[10px] shrink-0 font-bold">
                       {getSegmentLabel(segment)}
                     </Badge>
-                  </div>
-
-                  {/* Price */}
-                  <div className="mb-3.5 sm:mb-5">
-                    <span className="text-2xl sm:text-3xl font-black text-slate-900">
-                      {formatCurrency(plan.resolved_price || plan.base_price || 0)}
-                    </span>
-                    {plan.base_price &&
-                      plan.resolved_price &&
-                      plan.base_price !== plan.resolved_price && (
-                        <span className="text-xs sm:text-sm text-slate-400 line-through ml-2">
-                          {formatCurrency(plan.base_price)}
-                        </span>
-                      )}
-                    <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5">
-                      One-time payment
-                    </p>
-                    {dealerPayoutPercentage > 0 && (
-                      <div className="mt-2 flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full shadow-2xs">
-                          Dealer Payout ({dealerPayoutPercentage}%): {formatCurrency(Math.round((((plan.resolved_price || plan.base_price || 0) * dealerPayoutPercentage) / 100) * 100) / 100)}
-                        </span>
-                      </div>
-                    )}
                   </div>
 
                   {/* Features Grid */}
@@ -762,14 +745,6 @@ export default function DealerPackagesPage() {
                         <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </button>
                     </div>
-
-                    <Button
-                      className="w-full font-bold gap-2 h-9 sm:h-11 text-xs sm:text-sm rounded-xl group-hover:bg-secondary transition-colors"
-                      onClick={() => openCheckoutModal(plan)}
-                    >
-                      Activate Plan{" "}
-                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:translate-x-0.5" />
-                    </Button>
                   </div>
 
                   {/* Accordion Expanded Details (Placed below action buttons so toggle never gets pushed down) */}
@@ -917,7 +892,7 @@ export default function DealerPackagesPage() {
       >
         {viewingDetailPlan && (
           <div className="space-y-3 pt-0.5">
-            {/* Header Mini Strip: Badges + Price */}
+            {/* Header Mini Strip: Badges */}
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <Badge variant="secondary" className="text-[10px] py-0 px-2 font-bold">
@@ -929,14 +904,6 @@ export default function DealerPackagesPage() {
                     ? `${viewingDetailPlan.plan_period_months} Months`
                     : "12 Months"}{" "}
                   Coverage
-                </span>
-              </div>
-
-              <div className="text-right">
-                <span className="text-base sm:text-lg font-black text-slate-900">
-                  {formatCurrency(
-                    viewingDetailPlan.resolved_price || viewingDetailPlan.base_price || 0
-                  )}
                 </span>
               </div>
             </div>
@@ -1064,18 +1031,6 @@ export default function DealerPackagesPage() {
                 className="h-8 text-xs font-bold px-3 cursor-pointer"
               >
                 Close
-              </Button>
-              <Button
-                size="sm"
-                type="button"
-                onClick={() => {
-                  const plan = viewingDetailPlan;
-                  setViewingDetailPlan(null);
-                  openCheckoutModal(plan);
-                }}
-                className="h-8 font-bold gap-1 text-xs px-3.5 rounded-xl cursor-pointer"
-              >
-                Activate Plan <ArrowRight className="h-3 w-3" />
               </Button>
             </div>
           </div>
