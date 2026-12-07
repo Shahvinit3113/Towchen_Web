@@ -2,6 +2,24 @@ import { LocationHub } from "@/types";
 
 export const METRO_LOCATIONS: LocationHub[] = [
   {
+    city: "Ahmedabad",
+    slug: "ahmedabad",
+    state: "Gujarat",
+    responseTimeMinutes: 12,
+    fleetCount: 120,
+    activeDrivers: 92,
+    coverageAreas: [
+      "SG Highway",
+      "SP Ring Road",
+      "Ahmedabad-Vadodara Expressway",
+      "Sindhu Bhavan Road",
+      "CG Road & Ashram Road",
+      "Sanand Industrial Corridor",
+      "Sardar Patel Airport Route",
+    ],
+    helpline: "+91 90166 16324",
+  },
+  {
     city: "Delhi NCR",
     slug: "delhi-ncr",
     state: "Delhi, Haryana & UP",

@@ -9,7 +9,7 @@ import { siteConfig } from "@/config/site";
 export const metadata = constructMetadata({
   title: "Service Coverage Areas & Metropolitan Towing Hubs",
   description:
-    "Explore 24/7 emergency towing and roadside assistance coverage across Delhi NCR, Mumbai MMR, Bengaluru, Hyderabad, Pune, and Chennai.",
+    "Explore 24/7 emergency towing and roadside assistance coverage across Ahmedabad, Delhi NCR, Mumbai MMR, Bengaluru, Hyderabad, Pune, and Chennai.",
   canonicalUrlRelative: "/locations",
 });
 
