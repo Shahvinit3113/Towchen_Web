@@ -35,6 +35,9 @@ export const API_ENDPOINTS = {
     dealerPackageOrder: "/dealer-package-order",
     dealerPackageOrderDetail: (id: string | number) => `/dealer-package-order/${id}`,
     dealerPackageOrderDownload: (id: string | number) => `/dealer-package-order/${id}/download`,
+    dealerPackageOrderPayout: "/dealer-package-order/payout",
+    dealerPackageOrderPayouts: "/dealer-package-order/payouts",
+    dealerPackageOrderAdminPayouts: "/dealer-package-order/admin/payouts",
   },
   dealer: {
     stats: "/dealer/stats",

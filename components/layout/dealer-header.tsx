@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { getClientSession } from "@/lib/auth/session";
+import { packagesApi } from "@/lib/api/packages";
 import { Wallet, Menu } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -12,6 +13,50 @@ interface DealerHeaderProps {
 
 export function DealerHeader({ onOpenMobileSidebar }: DealerHeaderProps) {
   const session = getClientSession();
+  const [availableBalance, setAvailableBalance] = useState<number | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    packagesApi
+      .getAllDealerPackageOrdersSnapshot({
+        status: "Active",
+        payment_status: "Completed",
+        payout_status: "Unpaid",
+      })
+      .then((eligible) => {
+        if (!active) return;
+        const total = eligible
+          .filter((item) => item.isPayoutAvailable)
+          .reduce((sum, item) => sum + (Number(item.payout_amount) || 0), 0);
+        setAvailableBalance(Number(total.toFixed(2)));
+      })
+      .catch(() => {
+        // Keep previous or null if unauthenticated / network error
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [refreshTick]);
+
+  useEffect(() => {
+    const handleRefresh = () => setRefreshTick((n) => n + 1);
+    window.addEventListener("dealer-payout-updated", handleRefresh);
+    return () => {
+      window.removeEventListener("dealer-payout-updated", handleRefresh);
+    };
+  }, []);
+
+  const formattedWallet =
+    availableBalance === null
+      ? "—"
+      : new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
+        }).format(availableBalance);
 
   return (
     <header className="h-16 bg-[#003EF9] border-b border-white/20 px-3 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 gap-2 sm:gap-4 shadow-md shadow-[#003EF9]/15 text-white">
@@ -72,7 +117,7 @@ export function DealerHeader({ onOpenMobileSidebar }: DealerHeaderProps) {
               Wallet
             </span>
             <span className="text-xs font-black text-white leading-tight whitespace-nowrap">
-              ₹24,500
+              {formattedWallet}
             </span>
           </div>
         </Link>

@@ -657,7 +657,9 @@ export default function DealerPackageDetailPage() {
                     {formatCurrency(order.payout_amount || 0)}
                   </span>
                   <span className="text-[9px] sm:text-[10px] text-emerald-200 block font-medium mt-0.5">
-                    Commission Earned
+                    {order.payout_status
+                      ? `Status: ${order.payout_status === "PayoutPending" ? "Payout Pending" : order.payout_status}`
+                      : "Commission Earned"}
                   </span>
                 </div>
               )}

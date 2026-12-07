@@ -254,6 +254,118 @@ export interface PayoutRequest {
   processedAt?: string;
 }
 
+export type DealerPackageStatus =
+  | "Active"
+  | "PendingInspection"
+  | "Expired"
+  | "Cancelled";
+
+export type PackagePaymentStatus =
+  | "PendingInternalSettlement"
+  | "Completed"
+  | "Waived";
+
+export type DealerPayoutStatus = "Unpaid" | "PayoutPending" | "Paid";
+
+export type DealerPayoutRequestStatus = "Pending" | "Paid" | "Rejected";
+
+export interface DealerPackageOrderCustomer {
+  id: number;
+  customer_name: string;
+  customer_number: string;
+  alternative_number?: string | null;
+  email_address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+}
+
+export interface DealerPackageOrderVehicle {
+  id: number;
+  vehicle_reg_number: string;
+  vehicle_make?: string;
+  vehicle_model?: string;
+  car_segment?: string;
+}
+
+export interface DealerPackageOrderItem {
+  id: number;
+  order_number: string;
+  dealer_id: number;
+  dealer_customer_id?: number;
+  vehicle_id?: number;
+  package_plan_id?: number;
+  plan_name: string;
+  car_segment?: string;
+  amount: number;
+  payout_percentage: number;
+  payout_amount: number;
+  plan_period_months?: number;
+  start_date?: string;
+  expiry_date?: string;
+  status: DealerPackageStatus | string;
+  payment_status: PackagePaymentStatus | string;
+  payout_status: DealerPayoutStatus | string;
+  payout_request_id?: number | null;
+  isPayoutAvailable: boolean;
+  package_pdf_url?: string | null;
+  created_at: string;
+  customer?: DealerPackageOrderCustomer;
+  vehicle?: DealerPackageOrderVehicle;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  total_pages: number;
+}
+
+export interface DealerPackageOrderListResponse {
+  items: DealerPackageOrderItem[];
+  pagination: PaginationMeta;
+}
+
+export interface CreateDealerPayoutRequestPayload {
+  package_order_ids: number[];
+  remarks?: string;
+}
+
+export interface DealerPayoutPackageSummary {
+  id: number;
+  order_number: string;
+  plan_name: string;
+  amount: number;
+  payout_amount: number;
+  payout_status: DealerPayoutStatus | string;
+}
+
+export interface DealerPayoutHistoryItem {
+  id: number;
+  dealer_id: number;
+  total_amount: number;
+  package_count: number;
+  status: DealerPayoutRequestStatus | string;
+  consent_request_id?: number | null;
+  remarks?: string | null;
+  paid_at?: string | null;
+  rejected_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  dealer?: {
+    id: number;
+    formated_id?: string;
+    name?: string;
+    number?: string;
+  };
+  package_orders?: DealerPayoutPackageSummary[];
+}
+
+export interface DealerPayoutHistoryResponse {
+  items: DealerPayoutHistoryItem[];
+  pagination: PaginationMeta;
+}
+
 export interface DealerProfile {
   id: string;
   businessName: string;

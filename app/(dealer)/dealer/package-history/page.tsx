@@ -309,8 +309,13 @@ export default function DealerPackageHistoryPage() {
                       {order.created_at ? new Date(order.created_at).toLocaleDateString() : ""}
                     </span>
                     {order.payout_amount !== undefined && (
-                      <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.2 rounded">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.2 rounded">
                         Payout: {formatCurrency(order.payout_amount)}
+                        {order.payout_status && (
+                          <span className="text-[9px] uppercase opacity-80">
+                            • {order.payout_status === "PayoutPending" ? "Pending" : order.payout_status}
+                          </span>
+                        )}
                       </span>
                     )}
                   </div>
@@ -430,6 +435,21 @@ export default function DealerPackageHistoryPage() {
                             {order.payout_percentage !== undefined && (
                               <span className="text-[10px] text-slate-400 block font-normal">
                                 {order.payout_percentage}% payout
+                              </span>
+                            )}
+                            {order.payout_status && (
+                              <span
+                                className={`inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                                  order.payout_status === "Paid"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : order.payout_status === "PayoutPending"
+                                      ? "bg-amber-50 text-amber-700"
+                                      : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {order.payout_status === "PayoutPending"
+                                  ? "Payout Pending"
+                                  : order.payout_status}
                               </span>
                             )}
                           </div>

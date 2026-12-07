@@ -1,5 +1,11 @@
 import { api } from "./client";
 import { API_ENDPOINTS } from "./endpoints";
+import type {
+  CreateDealerPayoutRequestPayload,
+  DealerPackageOrderItem,
+  DealerPackageOrderListResponse,
+  DealerPayoutHistoryResponse,
+} from "@/types";
 
 export interface GeoData {
   latitude: number | null;
@@ -115,7 +121,14 @@ export const packagesApi = {
     return res?.data?.data ?? res?.data;
   },
 
-  getDealerPackageOrders: async (params?: { page?: number; limit?: number; search?: string; status?: string; payment_status?: string }): Promise<any> => {
+  getDealerPackageOrders: async (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+    payment_status?: string;
+    payout_status?: string;
+  }): Promise<any> => {
     try {
       const res = await api.get<any>(API_ENDPOINTS.packages.dealerPackageOrder, { params });
       const data = res.data?.data !== undefined ? res.data.data : res.data;
@@ -125,6 +138,161 @@ export const packagesApi = {
     } catch {
       return [];
     }
+  },
+
+  getDealerPackageOrdersList: async (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+    payment_status?: string;
+    payout_status?: string;
+  }): Promise<DealerPackageOrderListResponse> => {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.limit) cleanParams.limit = params.limit;
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.status) cleanParams.status = params.status;
+    if (params?.payment_status) cleanParams.payment_status = params.payment_status;
+    if (params?.payout_status) cleanParams.payout_status = params.payout_status;
+
+    const res = await api.get<{ data?: DealerPackageOrderListResponse | DealerPackageOrderItem[] } & Partial<DealerPackageOrderListResponse>>(
+      API_ENDPOINTS.packages.dealerPackageOrder,
+      { params: cleanParams }
+    );
+    const payload = res.data?.data !== undefined ? res.data.data : res.data;
+
+    if (Array.isArray(payload)) {
+      return {
+        items: payload,
+        pagination: {
+          page: params?.page || 1,
+          limit: params?.limit || payload.length || 10,
+          total: payload.length,
+          total_pages: 1,
+        },
+      };
+    }
+
+    const items: DealerPackageOrderItem[] = Array.isArray(payload?.items) ? payload.items : [];
+    const pagination = payload?.pagination || {
+      page: params?.page || 1,
+      limit: params?.limit || 10,
+      total: items.length,
+      total_pages: 1,
+    };
+
+    return { items, pagination };
+  },
+
+  getAllDealerPackageOrdersSnapshot: async (filters?: {
+    status?: string;
+    payment_status?: string;
+    payout_status?: string;
+  }): Promise<DealerPackageOrderItem[]> => {
+    const pageLimit = 100;
+    const first = await packagesApi.getDealerPackageOrdersList({
+      page: 1,
+      limit: pageLimit,
+      ...filters,
+    });
+    if (!first.pagination || first.pagination.total_pages <= 1) {
+      return first.items;
+    }
+
+    const remainingPages = Array.from(
+      { length: first.pagination.total_pages - 1 },
+      (_, idx) => idx + 2
+    );
+    const rest = await Promise.all(
+      remainingPages.map((page) =>
+        packagesApi.getDealerPackageOrdersList({
+          page,
+          limit: pageLimit,
+          ...filters,
+        })
+      )
+    );
+
+    return [first.items, ...rest.map((r) => r.items)].flat();
+  },
+
+  createPayoutRequest: async (payload: CreateDealerPayoutRequestPayload) => {
+    const body: CreateDealerPayoutRequestPayload = {
+      package_order_ids: payload.package_order_ids,
+    };
+    if (payload.remarks?.trim()) {
+      body.remarks = payload.remarks.trim();
+    }
+    const res = await api.post<{ data?: unknown }>(
+      API_ENDPOINTS.packages.dealerPackageOrderPayout,
+      body
+    );
+    return res.data?.data !== undefined ? res.data.data : res.data;
+  },
+
+  getDealerPayouts: async (params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+  }): Promise<DealerPayoutHistoryResponse> => {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.limit) cleanParams.limit = params.limit;
+    if (params?.status) cleanParams.status = params.status;
+
+    const res = await api.get<{ data?: DealerPayoutHistoryResponse | DealerPayoutHistoryResponse["items"] } & Partial<DealerPayoutHistoryResponse>>(
+      API_ENDPOINTS.packages.dealerPackageOrderPayouts,
+      { params: cleanParams }
+    );
+    const payload = res.data?.data !== undefined ? res.data.data : res.data;
+    const items = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.items)
+        ? payload.items
+        : [];
+    const pagination =
+      !Array.isArray(payload) && payload?.pagination
+        ? payload.pagination
+        : {
+            page: params?.page || 1,
+            limit: params?.limit || 10,
+            total: items.length,
+            total_pages: 1,
+          };
+    return { items, pagination };
+  },
+
+  getAdminPayouts: async (params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+  }): Promise<DealerPayoutHistoryResponse> => {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.limit) cleanParams.limit = params.limit;
+    if (params?.status) cleanParams.status = params.status;
+
+    const res = await api.get<{ data?: DealerPayoutHistoryResponse | DealerPayoutHistoryResponse["items"] } & Partial<DealerPayoutHistoryResponse>>(
+      API_ENDPOINTS.packages.dealerPackageOrderAdminPayouts,
+      { params: cleanParams }
+    );
+    const payload = res.data?.data !== undefined ? res.data.data : res.data;
+    const items = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.items)
+        ? payload.items
+        : [];
+    const pagination =
+      !Array.isArray(payload) && payload?.pagination
+        ? payload.pagination
+        : {
+            page: params?.page || 1,
+            limit: params?.limit || 10,
+            total: items.length,
+            total_pages: 1,
+          };
+    return { items, pagination };
   },
 
   getDealerPackageOrderDetail: async (id: string | number) => {
