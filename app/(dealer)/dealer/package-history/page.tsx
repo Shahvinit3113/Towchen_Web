@@ -4,6 +4,7 @@ import { showToast } from "@/lib/swal";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { packagesApi } from "@/lib/api/packages";
+import { useDebounce } from "@/lib/hooks/use-debounce";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
 import {
@@ -24,24 +25,51 @@ export default function DealerPackageHistoryPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 350);
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "pending" | "expired">("all");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 8;
 
   useEffect(() => {
-    loadOrders();
-  }, [search]);
+    let active = true;
+    async function fetchOrders() {
+      setIsLoadingOrders(true);
+      try {
+        const data = await packagesApi.getDealerPackageOrders({ search: debouncedSearch });
+        if (!active) return;
+        if (Array.isArray(data)) {
+          setOrders(data);
+        } else if (data && Array.isArray(data.data)) {
+          setOrders(data.data);
+        } else if (data && Array.isArray(data.items)) {
+          setOrders(data.items);
+        } else {
+          setOrders([]);
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error("Failed to load dealer package orders:", err);
+        setOrders([]);
+      } finally {
+        if (active) setIsLoadingOrders(false);
+      }
+    }
+    fetchOrders();
+    return () => {
+      active = false;
+    };
+  }, [debouncedSearch]);
 
   // Reset pagination on search or filter change
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, statusFilter]);
+  }, [debouncedSearch, statusFilter]);
 
   async function loadOrders() {
     setIsLoadingOrders(true);
     try {
-      const data = await packagesApi.getDealerPackageOrders({ search });
+      const data = await packagesApi.getDealerPackageOrders({ search: debouncedSearch });
       if (Array.isArray(data)) {
         setOrders(data);
       } else if (data && Array.isArray(data.data)) {

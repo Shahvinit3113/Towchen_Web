@@ -3,9 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { packagesApi } from "@/lib/api/packages";
 import { clearClientSession } from "@/lib/auth/session";
 import { useDebounce } from "@/lib/hooks/use-debounce";
+import { DEALER_QUERY_KEYS, useDealerSummaryQuery } from "@/lib/hooks/use-dealer-queries";
 import { showToast } from "@/lib/swal";
 import { formatDate } from "@/lib/utils";
 import type {
@@ -140,21 +142,26 @@ function getIneligibleReason(item: DealerPackageOrderItem): string {
 
 export default function WalletPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<WalletTab>("packages");
 
-  // KPI Summary State (derived from full dealer package snapshot)
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [kpiSummary, setKpiSummary] = useState({
-    availableBalance: 0,
-    availableCount: 0,
-    pendingPayouts: 0,
-    pendingCount: 0,
-    totalWithdrawn: 0,
-    paidCount: 0,
-    lifetimeEarned: 0,
-    totalPackages: 0,
-  });
+  // KPI Summary State (single aggregated /dealer-package-order/summary query)
+  const {
+    data: summaryData,
+    isLoading: summaryLoading,
+    refetch: refetchSummary,
+  } = useDealerSummaryQuery();
+  const kpiSummary = {
+    availableBalance: summaryData?.availableBalance ?? 0,
+    availableCount: summaryData?.availableCount ?? 0,
+    pendingPayouts: summaryData?.pendingPayouts ?? 0,
+    pendingCount: summaryData?.pendingCount ?? 0,
+    totalWithdrawn: summaryData?.totalWithdrawn ?? 0,
+    paidCount: summaryData?.paidCount ?? 0,
+    lifetimeEarned: summaryData?.lifetimeEarned ?? 0,
+    totalPackages: summaryData?.totalPackages ?? 0,
+  };
 
   // Packages Table State
   const [orders, setOrders] = useState<DealerPackageOrderItem[]>([]);
@@ -216,61 +223,11 @@ export default function WalletPage() {
   );
 
   useEffect(() => {
-    let active = true;
-    packagesApi
-      .getAllDealerPackageOrdersSnapshot()
-      .then((allOrders) => {
-        if (!active) return;
-        let availableBalance = 0;
-        let availableCount = 0;
-        let pendingPayouts = 0;
-        let pendingCount = 0;
-        let totalWithdrawn = 0;
-        let paidCount = 0;
-        let lifetimeEarned = 0;
-
-        for (const item of allOrders) {
-          const amt = Number(item.payout_amount) || 0;
-          if (item.isPayoutAvailable) {
-            availableBalance += amt;
-            availableCount += 1;
-            lifetimeEarned += amt;
-          } else if (item.payout_status === "PayoutPending") {
-            pendingPayouts += amt;
-            pendingCount += 1;
-            lifetimeEarned += amt;
-          } else if (item.payout_status === "Paid") {
-            totalWithdrawn += amt;
-            paidCount += 1;
-            lifetimeEarned += amt;
-          }
-        }
-
-        setKpiSummary({
-          availableBalance: Number(availableBalance.toFixed(2)),
-          availableCount,
-          pendingPayouts: Number(pendingPayouts.toFixed(2)),
-          pendingCount,
-          totalWithdrawn: Number(totalWithdrawn.toFixed(2)),
-          paidCount,
-          lifetimeEarned: Number(lifetimeEarned.toFixed(2)),
-          totalPackages: allOrders.length,
-        });
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        if (!handleAuthError(err)) {
-          console.error("Failed to load wallet summary:", err);
-        }
-      })
-      .finally(() => {
-        if (active) setSummaryLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [handleAuthError, refreshNonce]);
+    if (refreshNonce > 0) {
+      queryClient.invalidateQueries({ queryKey: DEALER_QUERY_KEYS.summary });
+      refetchSummary();
+    }
+  }, [refreshNonce, queryClient, refetchSummary]);
 
   useEffect(() => {
     let active = true;
@@ -369,7 +326,6 @@ export default function WalletPage() {
   }, [historyPage, historyStatus, handleAuthError, refreshNonce]);
 
   const handleRefreshAll = () => {
-    setSummaryLoading(true);
     setOrdersLoading(true);
     setHistoryLoading(true);
     setRefreshNonce((n) => n + 1);

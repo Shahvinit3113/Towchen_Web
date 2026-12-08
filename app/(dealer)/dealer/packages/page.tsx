@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { packagesApi } from "@/lib/api/packages";
-import { dealerApi } from "@/lib/api/dealer";
 import { vehiclesApi } from "@/lib/api/vehicles";
+import { useDealerMeQuery, useDealerPlansQuery } from "@/lib/hooks/use-dealer-queries";
 import { formatCurrency, formatDate, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -82,11 +82,19 @@ const initialFormData = {
 };
 
 export default function DealerPackagesPage() {
-  const [plans, setPlans] = useState<any[]>([]);
-  const [isLoadingPlans, setIsLoadingPlans] = useState(false);
-  const [dealerPayoutPercentage, setDealerPayoutPercentage] = useState<number>(0);
-  
   const [segment, setSegment] = useState<string>("Basic");
+
+  const { data: dealerMe } = useDealerMeQuery();
+  const dealerPayoutPercentage = Number(dealerMe?.payout_percentage) || 0;
+
+  const { data: plansData, isLoading: isLoadingPlans } = useDealerPlansQuery(segment);
+  const plans: any[] = Array.isArray(plansData)
+    ? plansData
+    : Array.isArray(plansData?.data)
+      ? plansData.data
+      : Array.isArray(plansData?.items)
+        ? plansData.items
+        : [];
 
   // Single card accordion state (only 1 card open at a time)
   const [expandedPlanId, setExpandedPlanId] = useState<number | string | null>(null);
@@ -174,39 +182,6 @@ export default function DealerPackagesPage() {
 
   // Validation errors
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    dealerApi.getAccountDetails().then((dealer) => {
-      if (dealer && dealer.payout_percentage !== undefined) {
-        setDealerPayoutPercentage(Number(dealer.payout_percentage));
-      }
-    }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    loadPlans(segment);
-  }, [segment]);
-
-  async function loadPlans(seg: string) {
-    setIsLoadingPlans(true);
-    try {
-      const data = await packagesApi.getDealerPackagePlans(seg);
-      if (Array.isArray(data)) {
-        setPlans(data);
-      } else if (data && Array.isArray(data.data)) {
-        setPlans(data.data);
-      } else if (data && Array.isArray(data.items)) {
-        setPlans(data.items);
-      } else {
-        setPlans([]);
-      }
-    } catch (err) {
-      console.error(err);
-      setPlans([]);
-    } finally {
-      setIsLoadingPlans(false);
-    }
-  }
 
   const captureGeoLocation = () => {
     setIsCapturingGeo(true);

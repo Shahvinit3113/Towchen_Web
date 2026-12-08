@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { dealerApi } from "@/lib/api/dealer";
-import { api } from "@/lib/api/client";
-import { API_ENDPOINTS } from "@/lib/api/endpoints";
-import { DealerAuthUser } from "@/types";
+import React, { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  DEALER_QUERY_KEYS,
+  useDealerMeQuery,
+  useDealerSummaryQuery,
+} from "@/lib/hooks/use-dealer-queries";
 import { formatDate } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,46 +30,20 @@ import {
 } from "lucide-react";
 
 export default function DealerProfilePage() {
-  const [profile, setProfile] = useState<DealerAuthUser | null>(null);
-  const [totalPackagesSold, setTotalPackagesSold] = useState<number>(0);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const queryClient = useQueryClient();
+  const { data: profile, isLoading: loading, isFetching: refreshing } = useDealerMeQuery();
+  const { data: summary } = useDealerSummaryQuery();
+  const totalPackagesSold = summary?.totalPackages ?? 0;
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const fetchProfile = async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-
-    try {
-      const [data, ordersRes] = await Promise.all([
-        dealerApi.getAccountDetails(),
-        api
-          .get<any>(API_ENDPOINTS.packages.dealerPackageOrder, {
-            params: { page: 1, limit: 1 },
-          })
-          .catch(() => null),
+    if (isRefresh) {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: DEALER_QUERY_KEYS.me }),
+        queryClient.invalidateQueries({ queryKey: DEALER_QUERY_KEYS.summary }),
       ]);
-      setProfile(data);
-
-      const ordersPayload = ordersRes?.data?.data ?? ordersRes?.data;
-      if (ordersPayload?.pagination?.total !== undefined) {
-        setTotalPackagesSold(Number(ordersPayload.pagination.total));
-      } else if (Array.isArray(ordersPayload?.items)) {
-        setTotalPackagesSold(ordersPayload.items.length);
-      } else if (Array.isArray(ordersPayload)) {
-        setTotalPackagesSold(ordersPayload.length);
-      }
-    } catch (err) {
-      console.error("Failed to load dealer profile:", err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
     }
   };
-
-  useEffect(() => {
-    fetchProfile();
-  }, []);
 
   const handleCopy = (text: string, key: string) => {
     if (!text) return;

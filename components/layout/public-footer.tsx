@@ -57,33 +57,38 @@ export function PublicFooter() {
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <Link href="/services#flatbed-towing" className="hover:text-white transition-colors">
+                <Link href="/services/flatbed-towing" className="hover:text-white transition-colors">
                   Flatbed Towing
                 </Link>
               </li>
               <li>
-                <Link href="/services#jumpstart" className="hover:text-white transition-colors">
+                <Link href="/services/battery-jumpstart" className="hover:text-white transition-colors">
                   Jump Start
                 </Link>
               </li>
               <li>
-                <Link href="/services#flat-tire" className="hover:text-white transition-colors">
+                <Link href="/services/flat-tire-service" className="hover:text-white transition-colors">
                   Tire Change
                 </Link>
               </li>
               <li>
-                <Link href="/services#fuel-delivery" className="hover:text-white transition-colors">
+                <Link href="/services/fuel-delivery" className="hover:text-white transition-colors">
                   Fuel Delivery
                 </Link>
               </li>
               <li>
-                <Link href="/services#lockout" className="hover:text-white transition-colors">
+                <Link href="/services/lockout-assistance" className="hover:text-white transition-colors">
                   Lockout Service
                 </Link>
               </li>
               <li>
-                <Link href="/services#accident-recovery" className="hover:text-white transition-colors">
+                <Link href="/services/accident-recovery" className="hover:text-white transition-colors">
                   Vehicle Recovery
+                </Link>
+              </li>
+              <li>
+                <Link href="/services/ev-towing" className="hover:text-white transition-colors">
+                  EV Recovery
                 </Link>
               </li>
             </ul>

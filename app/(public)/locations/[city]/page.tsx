@@ -2,7 +2,11 @@ import React from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Metadata } from "next";
-import { constructMetadata } from "@/config/seo";
+import {
+  constructMetadata,
+  generateCityServiceSchema,
+  generateBreadcrumbSchema,
+} from "@/config/seo";
 import { METRO_LOCATIONS } from "@/lib/constants/locations";
 import { siteConfig } from "@/config/site";
 import { Badge } from "@/components/ui/badge";
@@ -48,8 +52,24 @@ export default async function CityLocationPage({ params }: Props) {
     notFound();
   }
 
+  const citySchema = generateCityServiceSchema(hub);
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: "Home", url: "/" },
+    { name: "Locations", url: "/locations" },
+    { name: hub.city, url: `/locations/${hub.slug}` },
+  ]);
+
   return (
-    <div className="py-12 md:py-16 space-y-16">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(citySchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <div className="py-12 md:py-16 space-y-16">
       {/* City Hero */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -167,5 +187,6 @@ export default async function CityLocationPage({ params }: Props) {
         <ServicesCatalog />
       </section>
     </div>
+    </>
   );
 }

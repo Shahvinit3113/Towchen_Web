@@ -1,5 +1,7 @@
 import { Metadata } from "next";
 import { siteConfig } from "./site";
+import { METRO_LOCATIONS } from "@/lib/constants/locations";
+import { LocationHub } from "@/types";
 
 interface MetadataProps {
   title?: string;
@@ -18,6 +20,7 @@ export function constructMetadata({
     "roadside assistance",
     "24/7 tow truck",
     "flatbed towing",
+    "EV towing India",
     "battery jumpstart",
     "emergency vehicle recovery",
     "puncture repair",
@@ -88,15 +91,56 @@ export function constructMetadata({
   };
 }
 
+export function generateOrganizationSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${siteConfig.url}/#organization`,
+    name: siteConfig.name,
+    url: siteConfig.url,
+    logo: `${siteConfig.url}/NEXPOW1.png`,
+    sameAs: [siteConfig.links.twitter, siteConfig.links.linkedin],
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        telephone: siteConfig.emergencyPhoneRaw,
+        contactType: "emergency",
+        areaServed: "IN",
+        availableLanguage: ["English", "Hindi", "Gujarati"],
+        hoursAvailable: {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+          ],
+          opens: "00:00",
+          closes: "23:59",
+        },
+      },
+    ],
+  };
+}
+
 export function generateLocalBusinessSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "EmergencyService",
+    "@id": `${siteConfig.url}/#localbusiness`,
     name: siteConfig.name,
+    description: siteConfig.description,
     image: siteConfig.ogImage,
     url: siteConfig.url,
     telephone: siteConfig.emergencyPhoneRaw,
+    email: siteConfig.supportEmail,
     priceRange: "₹₹",
+    parentOrganization: {
+      "@id": `${siteConfig.url}/#organization`,
+    },
     address: {
       "@type": "PostalAddress",
       streetAddress: siteConfig.headquarters.address,
@@ -126,13 +170,51 @@ export function generateLocalBusinessSchema() {
         closes: "23:59",
       },
     ],
+    areaServed: METRO_LOCATIONS.map((loc) => ({
+      "@type": "City",
+      name: loc.city,
+    })),
+  };
+}
+
+export function generateCityServiceSchema(hub: LocationHub) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "EmergencyService",
+    "@id": `${siteConfig.url}/locations/${hub.slug}#localbusiness`,
+    name: `${siteConfig.name} ${hub.city}`,
+    description: `24/7 towing and roadside assistance in ${hub.city} (${hub.state}). Average ${hub.responseTimeMinutes}-minute arrival with ${hub.fleetCount}+ stationed vehicles.`,
+    url: `${siteConfig.url}/locations/${hub.slug}`,
+    telephone: siteConfig.emergencyPhoneRaw,
+    priceRange: "₹₹",
+    parentOrganization: {
+      "@id": `${siteConfig.url}/#organization`,
+    },
     areaServed: [
-      "Delhi NCR",
-      "Mumbai",
-      "Bengaluru",
-      "Hyderabad",
-      "Pune",
-      "Chennai",
+      {
+        "@type": "City",
+        name: hub.city,
+      },
+      ...hub.coverageAreas.map((area) => ({
+        "@type": "Place",
+        name: area,
+      })),
+    ],
+    openingHoursSpecification: [
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday",
+        ],
+        opens: "00:00",
+        closes: "23:59",
+      },
     ],
   };
 }
@@ -154,24 +236,51 @@ export function generateFaqSchema(
   };
 }
 
-export function generateServiceSchema(
-  service: { title: string; fullDesc: string; basePrice: number }
-) {
+export function generateServiceSchema(service: {
+  title: string;
+  fullDesc: string;
+  basePrice: number;
+  slug?: string;
+}) {
   return {
     "@context": "https://schema.org",
     "@type": "Service",
     name: service.title,
+    serviceType: service.title,
     description: service.fullDesc,
+    url: service.slug
+      ? `${siteConfig.url}/services/${service.slug}`
+      : `${siteConfig.url}/services`,
     provider: {
+      "@id": `${siteConfig.url}/#organization`,
       "@type": "EmergencyService",
       name: siteConfig.name,
       telephone: siteConfig.emergencyPhoneRaw,
     },
+    areaServed: METRO_LOCATIONS.map((loc) => ({
+      "@type": "City",
+      name: loc.city,
+    })),
     offers: {
       "@type": "Offer",
       price: service.basePrice,
       priceCurrency: "INR",
       availability: "https://schema.org/InStock",
     },
+  };
+}
+
+export function generateBreadcrumbSchema(
+  items: { name: string; url: string }[]
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: item.url.startsWith("http") ? item.url : `${siteConfig.url}${item.url}`,
+    })),
   };
 }

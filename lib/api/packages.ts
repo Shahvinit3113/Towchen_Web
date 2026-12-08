@@ -7,6 +7,20 @@ import type {
   DealerPayoutHistoryResponse,
 } from "@/types";
 
+export interface DealerPackageSummary {
+  totalPackages: number;
+  activePackages: number;
+  pendingInspectionCount: number;
+  availableBalance: number;
+  availableCount: number;
+  pendingPayouts: number;
+  pendingCount: number;
+  totalWithdrawn: number;
+  paidCount: number;
+  lifetimeEarned: number;
+  thisMonthCommissions: number;
+}
+
 export interface GeoData {
   latitude: number | null;
   longitude: number | null;
@@ -185,36 +199,24 @@ export const packagesApi = {
     return { items, pagination };
   },
 
-  getAllDealerPackageOrdersSnapshot: async (filters?: {
-    status?: string;
-    payment_status?: string;
-    payout_status?: string;
-  }): Promise<DealerPackageOrderItem[]> => {
-    const pageLimit = 100;
-    const first = await packagesApi.getDealerPackageOrdersList({
-      page: 1,
-      limit: pageLimit,
-      ...filters,
-    });
-    if (!first.pagination || first.pagination.total_pages <= 1) {
-      return first.items;
-    }
-
-    const remainingPages = Array.from(
-      { length: first.pagination.total_pages - 1 },
-      (_, idx) => idx + 2
+  getDealerSummary: async (): Promise<DealerPackageSummary> => {
+    const res = await api.get<{ data?: DealerPackageSummary } & Partial<DealerPackageSummary>>(
+      API_ENDPOINTS.packages.dealerPackageOrderSummary
     );
-    const rest = await Promise.all(
-      remainingPages.map((page) =>
-        packagesApi.getDealerPackageOrdersList({
-          page,
-          limit: pageLimit,
-          ...filters,
-        })
-      )
-    );
-
-    return [first.items, ...rest.map((r) => r.items)].flat();
+    const payload = res.data?.data !== undefined ? res.data.data : res.data;
+    return {
+      totalPackages: Number(payload?.totalPackages) || 0,
+      activePackages: Number(payload?.activePackages) || 0,
+      pendingInspectionCount: Number(payload?.pendingInspectionCount) || 0,
+      availableBalance: Number(payload?.availableBalance) || 0,
+      availableCount: Number(payload?.availableCount) || 0,
+      pendingPayouts: Number(payload?.pendingPayouts) || 0,
+      pendingCount: Number(payload?.pendingCount) || 0,
+      totalWithdrawn: Number(payload?.totalWithdrawn) || 0,
+      paidCount: Number(payload?.paidCount) || 0,
+      lifetimeEarned: Number(payload?.lifetimeEarned) || 0,
+      thisMonthCommissions: Number(payload?.thisMonthCommissions) || 0,
+    };
   },
 
   createPayoutRequest: async (payload: CreateDealerPayoutRequestPayload) => {

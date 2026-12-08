@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Phone, Menu, X, ShieldCheck, ChevronRight } from "lucide-react";
+import { Phone, Menu, X, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 
@@ -24,11 +24,13 @@ export function PublicHeader() {
   }, []);
 
   const navLinks = [
-    { title: "Services", href: "/#services" },
-    { title: "Coverage", href: "/#coverage" },
+    { title: "Towing", href: "/towing" },
+    { title: "Roadside", href: "/roadside-assistance" },
+    { title: "Services", href: "/services" },
+    { title: "Locations", href: "/locations" },
+    { title: "FAQ", href: "/faq" },
     { title: "About", href: "/about" },
     { title: "Contact", href: "/contact" },
-    { title: "Dealer Portal", href: "/dealer/login" },
   ];
 
   return (
@@ -63,23 +65,15 @@ export function PublicHeader() {
 
             {/* Desktop Navigation Links */}
             <nav className="hidden lg:flex items-center gap-4 xl:gap-7">
-              {navLinks.map((link) => {
-                const isDealer = link.title === "Dealer Portal";
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`text-sm font-semibold transition-colors ${
-                      isDealer
-                        ? "text-white hover:text-white flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 shrink-0 backdrop-blur-xs"
-                        : "text-white/90 hover:text-white"
-                    }`}
-                  >
-                    {isDealer && <ShieldCheck className="h-3.5 w-3.5 text-white" />}
-                    <span>{link.title}</span>
-                  </Link>
-                );
-              })}
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="text-sm font-semibold text-white/90 hover:text-white transition-colors"
+                >
+                  <span>{link.title}</span>
+                </Link>
+              ))}
             </nav>
 
             {/* Desktop Right: Phone Link */}

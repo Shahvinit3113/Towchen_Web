@@ -33,6 +33,7 @@ export const API_ENDPOINTS = {
   packages: {
     dealerPackagePlan: "/dealer-package-plan",
     dealerPackageOrder: "/dealer-package-order",
+    dealerPackageOrderSummary: "/dealer-package-order/summary",
     dealerPackageOrderDetail: (id: string | number) => `/dealer-package-order/${id}`,
     dealerPackageOrderDownload: (id: string | number) => `/dealer-package-order/${id}/download`,
     dealerPackageOrderPayout: "/dealer-package-order/payout",
@@ -40,15 +41,8 @@ export const API_ENDPOINTS = {
     dealerPackageOrderAdminPayouts: "/dealer-package-order/admin/payouts",
   },
   dealer: {
-    stats: "/dealer/stats",
     profile: "/dealer/profile",
     updateProfile: "/dealer/profile",
-  },
-  wallet: {
-    summary: "/wallet/summary",
-    transactions: "/wallet/transactions",
-    requestPayout: "/wallet/payout-request",
-    payoutHistory: "/wallet/payouts",
   },
   payments: {
     createIntent: "/payments/create-intent",

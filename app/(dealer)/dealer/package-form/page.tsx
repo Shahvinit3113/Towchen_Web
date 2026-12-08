@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { packagesApi } from "@/lib/api/packages";
-import { dealerApi } from "@/lib/api/dealer";
 import { vehiclesApi } from "@/lib/api/vehicles";
+import { useDealerMeQuery, useDealerPlansQuery } from "@/lib/hooks/use-dealer-queries";
 import { formatCurrency, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -138,11 +138,23 @@ export default function DealerPackageFormPage() {
 
   // Step 5: Package Plan Selection State
   const [selectedSegment, setSelectedSegment] = useState<CarSegmentType>("Basic");
-  const [plans, setPlans] = useState<any[]>([]);
-  const [isLoadingPlans, setIsLoadingPlans] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<any | null>(null);
-  const [dealerPayoutPercentage, setDealerPayoutPercentage] = useState<number>(0);
   const [expandedPlanId, setExpandedPlanId] = useState<number | string | null>(null);
+
+  const { data: dealerMe } = useDealerMeQuery();
+  const dealerPayoutPercentage = Number(dealerMe?.payout_percentage) || 0;
+
+  const { data: plansData, isLoading: isLoadingPlans } = useDealerPlansQuery(
+    selectedSegment,
+    currentStep === 5
+  );
+  const plans: any[] = Array.isArray(plansData)
+    ? plansData
+    : Array.isArray(plansData?.data)
+      ? plansData.data
+      : Array.isArray(plansData?.items)
+        ? plansData.items
+        : [];
 
   // Auto-detect segment based on current vehicle make
   const detectedSegment = React.useMemo(() => {
@@ -211,49 +223,15 @@ export default function DealerPackageFormPage() {
     }
   }, [hasRestoredDraft, currentStep, formData, isVehicleFetched, isManualOverride, selectedSegment, geoData]);
 
-  // Fetch Dealer Commission
+  // Keep selectedPlan synced when plans load
   useEffect(() => {
-    dealerApi.getAccountDetails().then((dealer) => {
-      if (dealer && dealer.payout_percentage !== undefined) {
-        setDealerPayoutPercentage(Number(dealer.payout_percentage));
+    if (selectedPlan && plans.length > 0) {
+      const matching = plans.find((p) => p.id === selectedPlan.id);
+      if (matching && matching !== selectedPlan) {
+        setSelectedPlan(matching);
       }
-    }).catch(() => {});
-  }, []);
-
-  // Fetch Plans when entering Step 5 or changing segment
-  useEffect(() => {
-    if (currentStep === 5) {
-      loadPlans(selectedSegment);
     }
-  }, [currentStep, selectedSegment]);
-
-  async function loadPlans(seg: string) {
-    setIsLoadingPlans(true);
-    try {
-      const data = await packagesApi.getDealerPackagePlans(seg);
-      let loadedPlans: any[] = [];
-      if (Array.isArray(data)) {
-        loadedPlans = data;
-      } else if (data && Array.isArray(data.data)) {
-        loadedPlans = data.data;
-      } else if (data && Array.isArray(data.items)) {
-        loadedPlans = data.items;
-      }
-      setPlans(loadedPlans);
-
-      if (selectedPlan) {
-        const matching = loadedPlans.find((p) => p.id === selectedPlan.id);
-        if (matching) {
-          setSelectedPlan(matching);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to load plans:", err);
-      setPlans([]);
-    } finally {
-      setIsLoadingPlans(false);
-    }
-  }
+  }, [plans, selectedPlan]);
 
   // Geolocation Capture
   const captureGeoLocation = () => {

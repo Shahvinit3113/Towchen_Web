@@ -1,6 +1,10 @@
 import React from "react";
 import Link from "next/link";
-import { constructMetadata } from "@/config/seo";
+import {
+  constructMetadata,
+  generateServiceSchema,
+  generateBreadcrumbSchema,
+} from "@/config/seo";
 import { siteConfig } from "@/config/site";
 import { ALL_SERVICES } from "@/lib/constants/services";
 import { Badge } from "@/components/ui/badge";
@@ -24,9 +28,26 @@ export const metadata = constructMetadata({
 
 export default function TowingPage() {
   const towingServices = ALL_SERVICES.filter((s) => s.category === "towing");
+  const serviceSchemas = towingServices.map((s) => generateServiceSchema(s));
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: "Home", url: "/" },
+    { name: "Towing Services", url: "/towing" },
+  ]);
 
   return (
-    <div className="py-8 sm:py-12 md:py-16 space-y-10 sm:space-y-16">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      {serviceSchemas.map((schema, idx) => (
+        <script
+          key={idx}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
+      <div className="py-8 sm:py-12 md:py-16 space-y-10 sm:space-y-16">
       {/* Page Header */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl space-y-3 sm:space-y-4">
@@ -175,5 +196,6 @@ export default function TowingPage() {
         </div>
       </section>
     </div>
+    </>
   );
 }

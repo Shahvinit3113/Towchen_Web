@@ -14,6 +14,7 @@ import {
   ExternalLink,
   User,
   FileText,
+  Wallet,
 } from "lucide-react";
 import { authApi } from "@/lib/api/auth";
 import { useRouter } from "next/navigation";
@@ -26,6 +27,7 @@ const ICONS: Record<string, React.ReactNode> = {
   History: <History className="h-4 w-4" />,
   MessageSquare: <MessageSquare className="h-4 w-4" />,
   User: <User className="h-4 w-4" />,
+  Wallet: <Wallet className="h-4 w-4" />,
 };
 
 interface DealerSidebarProps {

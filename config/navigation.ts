@@ -20,5 +20,7 @@ export const dealerNavLinks: NavItem[] = [
   { title: "RSA Plans", href: "/dealer/packages", icon: "ShieldCheck" },
   { title: "Package Form", href: "/dealer/package-form", icon: "FileText" },
   { title: "Package History", href: "/dealer/package-history", icon: "History" },
+  { title: "Wallet & Payouts", href: "/dealer/wallet", icon: "Wallet" },
+  { title: "Profile", href: "/dealer/profile", icon: "User" },
 ];
 

@@ -1,6 +1,10 @@
 import React from "react";
 import Link from "next/link";
-import { constructMetadata, generateLocalBusinessSchema } from "@/config/seo";
+import {
+  constructMetadata,
+  generateLocalBusinessSchema,
+  generateOrganizationSchema,
+} from "@/config/seo";
 import { siteConfig } from "@/config/site";
 import { EstimateWidget } from "@/components/estimate/estimate-widget";
 import {
@@ -29,6 +33,7 @@ export const metadata = constructMetadata({
 
 export default function HomePage() {
   const localBusinessSchema = generateLocalBusinessSchema();
+  const organizationSchema = generateOrganizationSchema();
 
   const services = [
     {
@@ -132,6 +137,10 @@ export default function HomePage() {
   return (
     <>
       {/* Structured SEO Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { getClientSession } from "@/lib/auth/session";
-import { packagesApi } from "@/lib/api/packages";
+import { DEALER_QUERY_KEYS, useDealerSummaryQuery } from "@/lib/hooks/use-dealer-queries";
 import { Wallet, Menu } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -13,40 +14,20 @@ interface DealerHeaderProps {
 
 export function DealerHeader({ onOpenMobileSidebar }: DealerHeaderProps) {
   const session = getClientSession();
-  const [availableBalance, setAvailableBalance] = useState<number | null>(null);
-  const [refreshTick, setRefreshTick] = useState(0);
+  const queryClient = useQueryClient();
+  const { data: summary } = useDealerSummaryQuery();
 
   useEffect(() => {
-    let active = true;
-    packagesApi
-      .getAllDealerPackageOrdersSnapshot({
-        status: "Active",
-        payment_status: "Completed",
-        payout_status: "Unpaid",
-      })
-      .then((eligible) => {
-        if (!active) return;
-        const total = eligible
-          .filter((item) => item.isPayoutAvailable)
-          .reduce((sum, item) => sum + (Number(item.payout_amount) || 0), 0);
-        setAvailableBalance(Number(total.toFixed(2)));
-      })
-      .catch(() => {
-        // Keep previous or null if unauthenticated / network error
-      });
-
-    return () => {
-      active = false;
+    const handleRefresh = () => {
+      queryClient.invalidateQueries({ queryKey: DEALER_QUERY_KEYS.summary });
     };
-  }, [refreshTick]);
-
-  useEffect(() => {
-    const handleRefresh = () => setRefreshTick((n) => n + 1);
     window.addEventListener("dealer-payout-updated", handleRefresh);
     return () => {
       window.removeEventListener("dealer-payout-updated", handleRefresh);
     };
-  }, []);
+  }, [queryClient]);
+
+  const availableBalance = summary ? summary.availableBalance : null;
 
   const formattedWallet =
     availableBalance === null

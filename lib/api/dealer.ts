@@ -55,30 +55,4 @@ export const dealerApi = {
     );
     return (res.data as any)?.data || res.data;
   },
-
-  getStats: async () => {
-    try {
-      const res = await api.get<any>(API_ENDPOINTS.dealer.stats);
-      if (res.data && res.data.totalVehicles !== undefined) {
-        return res.data;
-      }
-      return {
-        totalVehicles: 48,
-        activePackages: 39,
-        availableBalance: 24500,
-        pendingPayouts: 5000,
-        lifetimeEarned: 118400,
-        thisMonthCommissions: 14200,
-      };
-    } catch {
-      return {
-        totalVehicles: 48,
-        activePackages: 39,
-        availableBalance: 24500,
-        pendingPayouts: 5000,
-        lifetimeEarned: 118400,
-        thisMonthCommissions: 14200,
-      };
-    }
-  },
 };

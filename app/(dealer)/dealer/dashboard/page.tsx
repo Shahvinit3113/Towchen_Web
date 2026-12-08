@@ -1,62 +1,41 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { dealerApi } from "@/lib/api/dealer";
-import { walletApi } from "@/lib/api/wallet";
+import { useQuery } from "@tanstack/react-query";
 import { packagesApi } from "@/lib/api/packages";
-import { clearClientSession } from "@/lib/auth/session";
-import { WalletSummary, WalletTransaction } from "@/types";
+import { useDealerSummaryQuery } from "@/lib/hooks/use-dealer-queries";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  CarFront,
   ShieldCheck,
   Wallet,
   ArrowUpRight,
   Plus,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  Camera,
-  FileText,
   TrendingUp,
 } from "lucide-react";
 
 export default function DealerDashboardPage() {
-  const [stats, setStats] = useState<any>(null);
-  const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
-  const [packageOrders, setPackageOrders] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const router = useRouter();
+  const { data: summary, isLoading: summaryLoading } = useDealerSummaryQuery();
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [statsData, txns, pkgs] = await Promise.all([
-          dealerApi.getStats(),
-          walletApi.getTransactions(),
-          packagesApi.getDealerPackageOrders(),
-        ]);
-        setStats(statsData);
-        setTransactions(txns);
-        setPackageOrders(Array.isArray(pkgs) ? pkgs : (pkgs?.data || pkgs?.items || []));
-      } catch (err: any) {
-        if (err?.status === 401) {
-          clearClientSession();
-          router.replace("/dealer/login");
-          return;
-        }
-        console.warn("Dashboard data load warning:", err?.message || err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadData();
-  }, [router]);
+  const { data: ordersRes, isLoading: ordersLoading } = useQuery({
+    queryKey: ["dealer", "recent-orders"],
+    queryFn: () => packagesApi.getDealerPackageOrdersList({ page: 1, limit: 5 }),
+    staleTime: 60 * 1000,
+  });
+
+  const { data: payoutsRes } = useQuery({
+    queryKey: ["dealer", "recent-payouts"],
+    queryFn: () => packagesApi.getDealerPayouts({ page: 1, limit: 4 }),
+    staleTime: 60 * 1000,
+  });
+
+  const packageOrders = ordersRes?.items ?? [];
+  const payoutRequests = payoutsRes?.items ?? [];
+  const loading = summaryLoading && ordersLoading;
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-slate-400">
@@ -97,7 +76,7 @@ export default function DealerDashboardPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {/* Available Wallet Balance - Full width on mobile for prominence */}
+        {/* Available Wallet Balance */}
         <Card className="col-span-2 lg:col-span-1 border border-primary/20 bg-gradient-to-br from-white to-primary/5 p-4 sm:p-5 space-y-2 sm:space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs uppercase font-bold text-primary tracking-wider">
@@ -109,11 +88,13 @@ export default function DealerDashboardPage() {
           </div>
           <div>
             <span className="text-2xl sm:text-3xl font-black text-slate-900">
-              {formatCurrency(stats?.availableBalance || 24500)}
+              {formatCurrency(summary?.availableBalance ?? 0)}
             </span>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 flex items-center gap-1">
               <TrendingUp className="h-3 w-3 text-emerald-600 shrink-0" />
-              <span className="text-emerald-600 font-semibold">+₹14,200</span>
+              <span className="text-emerald-600 font-semibold">
+                +{formatCurrency(summary?.thisMonthCommissions ?? 0)}
+              </span>
               <span>this month</span>
             </p>
           </div>
@@ -131,10 +112,10 @@ export default function DealerDashboardPage() {
           </div>
           <div>
             <span className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900">
-              {stats?.activePackages || 39}
+              {summary?.activePackages ?? 0}
             </span>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 truncate">
-              92% renewal retention
+              {summary?.totalPackages ?? 0} total orders
             </p>
           </div>
         </Card>
@@ -151,106 +132,135 @@ export default function DealerDashboardPage() {
           </div>
           <div>
             <span className="text-xl sm:text-2xl lg:text-3xl font-black text-emerald-600 truncate block">
-              {formatCurrency(stats?.lifetimeEarned || 118400)}
+              {formatCurrency(summary?.lifetimeEarned ?? 0)}
             </span>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 truncate">
-              ₹88,900 withdrawn
+              {formatCurrency(summary?.totalWithdrawn ?? 0)} withdrawn
             </p>
           </div>
         </Card>
       </div>
 
-      {/* Two Column Layout: Packages & Commission Ledger */}
+      {/* Two Column Layout: Packages & Payout Requests */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left: Main Content (Packages) */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-8">
-
-          {/* Recent Package Orders */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Recent Package Orders
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Track your latest roadside assistance package sales.
-                </p>
-              </div>
-              <Link
-                href="/dealer/package-history"
-                className="text-xs font-bold text-primary hover:text-secondary"
-              >
-                View History →
-              </Link>
+        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Recent Package Orders
+              </h2>
+              <p className="text-xs text-slate-500">
+                Track your latest roadside assistance package sales.
+              </p>
             </div>
-
-            <div className="hidden sm:block rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4">Order Ref</th>
-                    <th className="py-3 px-4">Plan Name</th>
-                    <th className="py-3 px-4">Customer</th>
-                    <th className="py-3 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {packageOrders.slice(0, 5).map((order) => (
-                    <tr key={order.id} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="py-3 px-4">
-                        <strong className="text-slate-900 font-mono">{order.order_number}</strong>
-                      </td>
-                      <td className="py-3 px-4 font-medium text-slate-800">{order.plan_name}</td>
-                      <td className="py-3 px-4">
-                        <strong className="text-slate-900 block">{order.customer?.customer_name}</strong>
-                        <span className="text-slate-500 font-mono text-[11px]">{order.customer?.customer_number}</span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <Badge variant="success">{order.status}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="sm:hidden space-y-2">
-              {packageOrders.slice(0, 4).map((order) => (
-                <div
-                  key={order.id}
-                  className="rounded-xl border border-slate-200/90 bg-white p-2.5 space-y-1 shadow-2xs hover:border-primary/40 transition-colors"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-xs text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/80">
-                      #{order.order_number}
-                    </span>
-                    <Badge variant="success" className="text-[10px] py-0 px-2">
-                      {order.status}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between text-xs pt-0.5">
-                    <span className="font-semibold text-slate-900 truncate">
-                      {order.plan_name}
-                    </span>
-                    <span className="text-slate-500 truncate text-[11px]">
-                      {order.customer?.customer_name}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <Link
+              href="/dealer/package-history"
+              className="text-xs font-bold text-primary hover:text-secondary"
+            >
+              View History →
+            </Link>
           </div>
+
+          {packageOrders.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+              No package orders yet. Create your first RSA order to start earning commissions.
+            </div>
+          ) : (
+            <>
+              <div className="hidden sm:block rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Order Ref</th>
+                      <th className="py-3 px-4">Plan Name</th>
+                      <th className="py-3 px-4">Customer</th>
+                      <th className="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {packageOrders.map((order) => (
+                      <tr key={order.id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="py-3 px-4">
+                          <Link
+                            href={`/dealer/package-history/${order.id}`}
+                            className="font-bold text-slate-900 font-mono hover:text-primary"
+                          >
+                            {order.order_number}
+                          </Link>
+                        </td>
+                        <td className="py-3 px-4 font-medium text-slate-800">{order.plan_name}</td>
+                        <td className="py-3 px-4">
+                          <strong className="text-slate-900 block">{order.customer?.customer_name}</strong>
+                          <span className="text-slate-500 font-mono text-[11px]">{order.customer?.customer_number}</span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <Badge
+                            variant={
+                              order.status === "Active"
+                                ? "success"
+                                : order.status === "PendingInspection"
+                                  ? "warning"
+                                  : "neutral"
+                            }
+                          >
+                            {order.status}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="sm:hidden space-y-2">
+                {packageOrders.slice(0, 4).map((order) => (
+                  <Link
+                    key={order.id}
+                    href={`/dealer/package-history/${order.id}`}
+                    className="block rounded-xl border border-slate-200/90 bg-white p-2.5 space-y-1 shadow-2xs hover:border-primary/40 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono font-bold text-xs text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/80">
+                        #{order.order_number}
+                      </span>
+                      <Badge
+                        variant={
+                          order.status === "Active"
+                            ? "success"
+                            : order.status === "PendingInspection"
+                              ? "warning"
+                              : "neutral"
+                        }
+                        className="text-[10px] py-0 px-2"
+                      >
+                        {order.status}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between text-xs pt-0.5">
+                      <span className="font-semibold text-slate-900 truncate">
+                        {order.plan_name}
+                      </span>
+                      <span className="text-slate-500 truncate text-[11px]">
+                        {order.customer?.customer_name}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
-        {/* Right: Recent Wallet Credits */}
+        {/* Right: Recent Payout Requests */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-900">
-                Commission Credits
+                Payout Activity
               </h2>
               <p className="text-xs text-slate-500">
-                Live ledger of sales commissions & payouts.
+                Recent commission withdrawal requests.
               </p>
             </div>
             <Link
@@ -262,33 +272,44 @@ export default function DealerDashboardPage() {
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-xs">
-            {transactions.slice(0, 4).map((txn) => (
-              <div
-                key={txn.id}
-                className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 flex items-center justify-between text-xs"
-              >
-                <div className="space-y-0.5">
-                  <strong className="text-slate-900 block font-semibold">
-                    {txn.description}
-                  </strong>
-                  <span className="text-slate-400 font-mono text-[11px]">
-                    {formatDate(txn.createdAt)} • Ref: {txn.referenceId}
-                  </span>
+            {payoutRequests.length === 0 ? (
+              <p className="text-xs text-slate-500 text-center py-6">
+                No payout requests submitted yet.
+              </p>
+            ) : (
+              payoutRequests.map((payout) => (
+                <div
+                  key={payout.id}
+                  className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 flex items-center justify-between text-xs"
+                >
+                  <div className="space-y-0.5 min-w-0 pr-2">
+                    <strong className="text-slate-900 block font-semibold truncate">
+                      {payout.package_count} {payout.package_count === 1 ? "Package" : "Packages"} Payout
+                    </strong>
+                    <span className="text-slate-400 font-mono text-[11px]">
+                      {formatDate(payout.created_at)}
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-black text-sm text-emerald-600 block">
+                      {formatCurrency(payout.total_amount)}
+                    </span>
+                    <Badge
+                      variant={
+                        payout.status === "Paid"
+                          ? "success"
+                          : payout.status === "Rejected"
+                            ? "danger"
+                            : "warning"
+                      }
+                      className="text-[10px] inline-block mt-0.5"
+                    >
+                      {payout.status}
+                    </Badge>
+                  </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <span
-                    className={`font-black text-sm ${
-                      txn.amount > 0 ? "text-emerald-600" : "text-slate-900"
-                    }`}
-                  >
-                    {txn.amount > 0 ? `+${formatCurrency(txn.amount)}` : formatCurrency(txn.amount)}
-                  </span>
-                  <Badge variant="success" className="text-[10px] block mt-0.5">
-                    {txn.status}
-                  </Badge>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
