@@ -2,6 +2,13 @@
 import Swal, { showToast } from "@/lib/swal";
 import { GeoData } from "@/lib/api/packages";
 import { LiveCameraModal } from "@/components/ui/live-camera-modal";
+import {
+  INSPECTION_PHOTO_SLOTS,
+  MANDATORY_INSPECTION_KEYS,
+  InspectionPhotoKey,
+  createEmptyInspectionFiles,
+  createEmptyInspectionPreviews,
+} from "@/lib/constants/inspection";
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -57,33 +64,13 @@ export default function DealerPackageDetailPage() {
   const [downloading, setDownloading] = useState(false);
 
   // Inspection Photo Upload State
-  const [files, setFiles] = useState<{
-    front: File | null;
-    rear: File | null;
-    left: File | null;
-    right: File | null;
-    odometer: File | null;
-  }>({
-    front: null,
-    rear: null,
-    left: null,
-    right: null,
-    odometer: null,
-  });
+  const [files, setFiles] = useState<Record<InspectionPhotoKey, File | null>>(
+    createEmptyInspectionFiles
+  );
 
-  const [filePreviews, setFilePreviews] = useState<{
-    front: string | null;
-    rear: string | null;
-    left: string | null;
-    right: string | null;
-    odometer: string | null;
-  }>({
-    front: null,
-    rear: null,
-    left: null,
-    right: null,
-    odometer: null,
-  });
+  const [filePreviews, setFilePreviews] = useState<Record<InspectionPhotoKey, string | null>>(
+    createEmptyInspectionPreviews
+  );
 
   const [geoData, setGeoData] = useState<GeoData | null>(null);
   const [isUploadingInspection, setIsUploadingInspection] = useState(false);
@@ -162,8 +149,8 @@ export default function DealerPackageDetailPage() {
     Object.values(filePreviews).forEach((url) => {
       if (url) URL.revokeObjectURL(url);
     });
-    setFilePreviews({ front: null, rear: null, left: null, right: null, odometer: null });
-    setFiles({ front: null, rear: null, left: null, right: null, odometer: null });
+    setFilePreviews(createEmptyInspectionPreviews());
+    setFiles(createEmptyInspectionFiles());
     setUploadErrors({});
   };
 
@@ -345,15 +332,13 @@ export default function DealerPackageDetailPage() {
 
   const handleUploadInspection = async () => {
     const missing: Record<string, string> = {};
-    if (!files.front) missing.front = "Front photo required";
-    if (!files.rear) missing.rear = "Rear photo required";
-    if (!files.left) missing.left = "Left side photo required";
-    if (!files.right) missing.right = "Right side photo required";
-    if (!files.odometer) missing.odometer = "Odometer photo required";
+    for (const key of MANDATORY_INSPECTION_KEYS) {
+      if (!files[key]) missing[key] = `${key} photo required`;
+    }
 
     if (Object.keys(missing).length > 0) {
       setUploadErrors(missing);
-      showToast("warning", "Please upload all 5 inspection photos to activate coverage.");
+      showToast("warning", "Please upload all 6 mandatory inspection photos to activate coverage.");
       return;
     }
 
@@ -367,6 +352,9 @@ export default function DealerPackageDetailPage() {
           left: files.left!,
           right: files.right!,
           odometer: files.odometer!,
+          chassis: files.chassis!,
+          rcFront: files.rcFront,
+          rcBack: files.rcBack,
         },
         geoData || undefined,
         true
@@ -519,7 +507,10 @@ export default function DealerPackageDetailPage() {
     { label: "Rear View", url: order.vehicle?.image_rear },
     { label: "Left Side", url: order.vehicle?.image_left },
     { label: "Right Side", url: order.vehicle?.image_right },
-    { label: "Odometer", url: order.vehicle?.odometer_image },
+    { label: "Live Odometer", url: order.vehicle?.odometer_image },
+    { label: "Chassis / VIN", url: order.vehicle?.chassis_image },
+    { label: "RC Front", url: order.vehicle?.rc_front_image },
+    { label: "RC Back", url: order.vehicle?.rc_back_image },
   ].filter((item) => Boolean(item.url));
 
   return (
@@ -1217,16 +1208,10 @@ export default function DealerPackageDetailPage() {
               )}
 
               {/* 5 Photo Boxes (Same Design as Form!) */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
-            {[
-              { key: 'front', label: 'Front View' },
-              { key: 'rear', label: 'Rear View' },
-              { key: 'left', label: 'Left Side' },
-              { key: 'right', label: 'Right Side' },
-              { key: 'odometer', label: 'Odometer' },
-            ].map((img) => {
-              const hasFile = Boolean(files[img.key as keyof typeof files]);
-              const previewUrl = filePreviews[img.key as keyof typeof filePreviews];
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            {INSPECTION_PHOTO_SLOTS.map((img) => {
+              const hasFile = Boolean(files[img.key]);
+              const previewUrl = filePreviews[img.key];
               const hasError = Boolean(uploadErrors[img.key]);
 
               return (
@@ -1235,17 +1220,17 @@ export default function DealerPackageDetailPage() {
                     role="button"
                     tabIndex={0}
                     onClick={() => setActiveCameraAngle({
-                      key: img.key as keyof typeof files,
+                      key: img.key,
                       label: img.label,
-                      guide: `Align vehicle for ${img.label}`,
+                      guide: img.guide,
                     })}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         setActiveCameraAngle({
-                          key: img.key as keyof typeof files,
+                          key: img.key,
                           label: img.label,
-                          guide: `Align vehicle for ${img.label}`,
+                          guide: img.guide,
                         });
                       }
                     }}
@@ -1267,7 +1252,7 @@ export default function DealerPackageDetailPage() {
                         {/* Overlay at bottom */}
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-1 px-1.5 flex items-center justify-between">
                           <span className="text-[10px] font-bold text-white drop-shadow truncate">
-                            {img.label}
+                            {img.shortLabel}
                           </span>
                           <span className="text-[9px] font-medium text-blue-200 group-hover:underline">
                             Retake Live
@@ -1282,13 +1267,15 @@ export default function DealerPackageDetailPage() {
                           }`}
                         />
                         <span
-                          className={`text-[10px] sm:text-[11px] font-bold ${
+                          className={`text-[10px] sm:text-[11px] font-bold leading-tight ${
                             hasError ? 'text-red-500' : 'text-slate-700'
                           }`}
                         >
-                          {img.label}
+                          {img.shortLabel}
                         </span>
-                        <span className="text-[8px] sm:text-[9px] text-blue-600 font-semibold mt-0.5">Live Camera Only</span>
+                        <span className="text-[8px] sm:text-[9px] text-blue-600 font-semibold mt-0.5">
+                          {img.isRcFallback ? "Optional RC" : "Live Camera Only"}
+                        </span>
                       </div>
                     )}
                   </div>

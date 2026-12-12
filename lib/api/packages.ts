@@ -62,6 +62,9 @@ export interface SubmitPackageOrderParams {
     left?: File | null;
     right?: File | null;
     odometer?: File | null;
+    chassis?: File | null;
+    rcFront?: File | null;
+    rcBack?: File | null;
   };
   uploaded_by_dealer?: boolean;
   geoData?: GeoData;
@@ -119,7 +122,10 @@ export const packagesApi = {
       data.files?.rear ||
       data.files?.left ||
       data.files?.right ||
-      data.files?.odometer
+      data.files?.odometer ||
+      data.files?.chassis ||
+      data.files?.rcFront ||
+      data.files?.rcBack
     );
 
     if (data.files?.front) formData.append('image_front', data.files.front);
@@ -127,6 +133,9 @@ export const packagesApi = {
     if (data.files?.left) formData.append('image_left', data.files.left);
     if (data.files?.right) formData.append('image_right', data.files.right);
     if (data.files?.odometer) formData.append('odometer_image', data.files.odometer);
+    if (data.files?.chassis) formData.append('chassis_image', data.files.chassis);
+    if (data.files?.rcFront) formData.append('rc_front_image', data.files.rcFront);
+    if (data.files?.rcBack) formData.append('rc_back_image', data.files.rcBack);
 
     const uploadedByDealer = data.uploaded_by_dealer !== undefined ? data.uploaded_by_dealer : hasAnyFile;
     formData.append('uploaded_by_dealer', String(uploadedByDealer));
@@ -305,7 +314,16 @@ export const packagesApi = {
   
   uploadInspectionImages: async (
     orderId: string | number,
-    files: { front: File; rear: File; left: File; right: File; odometer: File },
+    files: {
+      front: File;
+      rear: File;
+      left: File;
+      right: File;
+      odometer: File;
+      chassis: File;
+      rcFront?: File | null;
+      rcBack?: File | null;
+    },
     geoData?: GeoData,
     uploadedByDealer: boolean = true
   ) => {
@@ -315,6 +333,9 @@ export const packagesApi = {
     formData.append('image_left', files.left);
     formData.append('image_right', files.right);
     formData.append('odometer_image', files.odometer);
+    formData.append('chassis_image', files.chassis);
+    if (files.rcFront) formData.append('rc_front_image', files.rcFront);
+    if (files.rcBack) formData.append('rc_back_image', files.rcBack);
     formData.append('uploaded_by_dealer', String(uploadedByDealer));
     if (geoData) {
       const meta = JSON.stringify(geoData);
@@ -361,7 +382,16 @@ export const packagesApi = {
 
   submitCustomerInspection: async (
     orderIdentifier: string,
-    files: { front: File; rear: File; left: File; right: File; odometer: File },
+    files: {
+      front: File;
+      rear: File;
+      left: File;
+      right: File;
+      odometer: File;
+      chassis: File;
+      rcFront?: File | null;
+      rcBack?: File | null;
+    },
     geoData?: GeoData
   ) => {
     const formData = new FormData();
@@ -370,6 +400,9 @@ export const packagesApi = {
     formData.append('image_left', files.left);
     formData.append('image_right', files.right);
     formData.append('odometer_image', files.odometer);
+    formData.append('chassis_image', files.chassis);
+    if (files.rcFront) formData.append('rc_front_image', files.rcFront);
+    if (files.rcBack) formData.append('rc_back_image', files.rcBack);
     formData.append('uploaded_by_dealer', 'false');
     if (geoData) {
       const meta = JSON.stringify(geoData);

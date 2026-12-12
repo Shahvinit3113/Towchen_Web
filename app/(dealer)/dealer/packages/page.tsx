@@ -48,6 +48,13 @@ import Swal, {
   showOrderErrorModal,
 } from "@/lib/swal";
 import { LiveCameraModal } from "@/components/ui/live-camera-modal";
+import {
+  INSPECTION_PHOTO_SLOTS,
+  MANDATORY_INSPECTION_KEYS,
+  InspectionPhotoKey,
+  createEmptyInspectionFiles,
+  createEmptyInspectionPreviews,
+} from "@/lib/constants/inspection";
 
 const CAR_SEGMENTS = [
   { label: "Basic Vehicles", value: "Basic" },
@@ -144,33 +151,13 @@ export default function DealerPackagesPage() {
   const [formData, setFormData] = useState(initialFormData);
 
   // Files
-  const [files, setFiles] = useState<{
-    front: File | null;
-    rear: File | null;
-    left: File | null;
-    right: File | null;
-    odometer: File | null;
-  }>({
-    front: null,
-    rear: null,
-    left: null,
-    right: null,
-    odometer: null,
-  });
+  const [files, setFiles] = useState<Record<InspectionPhotoKey, File | null>>(
+    createEmptyInspectionFiles
+  );
 
-  const [filePreviews, setFilePreviews] = useState<{
-    front: string | null;
-    rear: string | null;
-    left: string | null;
-    right: string | null;
-    odometer: string | null;
-  }>({
-    front: null,
-    rear: null,
-    left: null,
-    right: null,
-    odometer: null,
-  });
+  const [filePreviews, setFilePreviews] = useState<Record<InspectionPhotoKey, string | null>>(
+    createEmptyInspectionPreviews
+  );
 
   const [geoData, setGeoData] = useState<{ latitude: number | null; longitude: number | null; captured_at: string } | null>(null);
   const [isCapturingGeo, setIsCapturingGeo] = useState(false);
@@ -234,8 +221,8 @@ export default function DealerPackagesPage() {
     Object.values(filePreviews).forEach((url) => {
       if (url) URL.revokeObjectURL(url);
     });
-    setFilePreviews({ front: null, rear: null, left: null, right: null, odometer: null });
-    setFiles({ front: null, rear: null, left: null, right: null, odometer: null });
+    setFilePreviews(createEmptyInspectionPreviews());
+    setFiles(createEmptyInspectionFiles());
   };
 
   const checkIsCommercialRc = (rc: any): { isCommercial: boolean; reason: string } => {
@@ -432,16 +419,14 @@ export default function DealerPackagesPage() {
       else if (!/^\d{6}$/.test(formData.pincode.trim())) newErrors.pincode = "Enter a valid 6-digit pincode";
     }
 
-        if (step === 4) {
-      // Photos are optional for dealer form submission; if any are selected, encourage all 5, or allow clearing for customer upload
-      const hasAnyPhoto = Boolean(files.front || files.rear || files.left || files.right || files.odometer);
-      const hasAllPhotos = Boolean(files.front && files.rear && files.left && files.right && files.odometer);
-      if (hasAnyPhoto && !hasAllPhotos) {
-        if (!files.front) newErrors.front = "Required if uploading";
-        if (!files.rear) newErrors.rear = "Required if uploading";
-        if (!files.left) newErrors.left = "Required if uploading";
-        if (!files.right) newErrors.right = "Required if uploading";
-        if (!files.odometer) newErrors.odometer = "Required if uploading";
+    if (step === 4) {
+      // Photos are optional for dealer form submission; if any are selected, all 6 mandatory photos must be provided
+      const hasAnyPhoto = Object.values(files).some(Boolean);
+      const hasAllMandatory = MANDATORY_INSPECTION_KEYS.every((k) => Boolean(files[k]));
+      if (hasAnyPhoto && !hasAllMandatory) {
+        for (const k of MANDATORY_INSPECTION_KEYS) {
+          if (!files[k]) newErrors[k] = "Required if uploading";
+        }
       }
     }
 
@@ -467,7 +452,7 @@ export default function DealerPackagesPage() {
 
     setIsProcessing(true);
     try {
-            const hasInspectionImages = Boolean(files.front || files.rear || files.left || files.right || files.odometer);
+      const hasInspectionImages = MANDATORY_INSPECTION_KEYS.every((k) => Boolean(files[k]));
       const payload = {
         customerData: { ...formData },
         vehicleData: { ...formData, odometerReading: Number(formData.odometerReading), carSegment: segment },
@@ -1465,6 +1450,9 @@ export default function DealerPackagesPage() {
                           delete clean.left;
                           delete clean.right;
                           delete clean.odometer;
+                          delete clean.chassis;
+                          delete clean.rcFront;
+                          delete clean.rcBack;
                           return clean;
                         });
                       }}
@@ -1474,7 +1462,7 @@ export default function DealerPackagesPage() {
                     </button>
                   </div>
                 )}
-                {Boolean(files.front || files.rear || files.left || files.right || files.odometer) && !Object.keys(errors).some(k => ['front','rear','left','right','odometer'].includes(k)) && (
+                {Object.values(files).some(Boolean) && !Object.keys(errors).some(k => MANDATORY_INSPECTION_KEYS.includes(k as InspectionPhotoKey)) && (
                   <div className="flex items-center justify-between bg-blue-50 border border-blue-200 px-4 py-2 rounded-xl text-xs text-blue-700">
                     <span className="font-medium">Photos uploaded by Dealer</span>
                     <button
@@ -1489,16 +1477,10 @@ export default function DealerPackagesPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-                  {[
-                    { key: 'front', label: 'Front View', guide: 'Capture full front bumper, hood & license plate' },
-                    { key: 'rear', label: 'Rear View', guide: 'Capture complete rear trunk, taillights & plate' },
-                    { key: 'left', label: 'Left Side', guide: 'Capture full left profile from front to rear' },
-                    { key: 'right', label: 'Right Side', guide: 'Capture full right profile from front to rear' },
-                    { key: 'odometer', label: 'Odometer', guide: 'Capture clear dashboard odometer reading' },
-                  ].map((img) => {
-                    const hasFile = Boolean(files[img.key as keyof typeof files]);
-                    const previewUrl = filePreviews[img.key as keyof typeof filePreviews];
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                  {INSPECTION_PHOTO_SLOTS.map((img) => {
+                    const hasFile = Boolean(files[img.key]);
+                    const previewUrl = filePreviews[img.key];
                     const hasError = Boolean(errors[img.key]);
 
                     return (
@@ -1508,7 +1490,7 @@ export default function DealerPackagesPage() {
                           tabIndex={0}
                           onClick={() =>
                             setActiveCameraAngle({
-                              key: img.key as keyof typeof files,
+                              key: img.key,
                               label: img.label,
                               guide: img.guide,
                             })
@@ -1517,7 +1499,7 @@ export default function DealerPackagesPage() {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               setActiveCameraAngle({
-                                key: img.key as keyof typeof files,
+                                key: img.key,
                                 label: img.label,
                                 guide: img.guide,
                               });
@@ -1541,7 +1523,7 @@ export default function DealerPackagesPage() {
                               {/* Overlay at bottom */}
                               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-1.5 px-2 flex items-center justify-between">
                                 <span className="text-[10px] sm:text-[11px] font-bold text-white drop-shadow truncate">
-                                  {img.label}
+                                  {img.shortLabel}
                                 </span>
                                 <span className="text-[9px] font-medium text-blue-200 group-hover:underline">
                                   Retake
@@ -1551,18 +1533,24 @@ export default function DealerPackagesPage() {
                           ) : (
                             <div className="flex flex-col items-center justify-center p-2 text-center">
                               <Camera
-                                className={`h-7 w-7 mb-1.5 transition-colors ${
+                                className={`h-6 w-6 mb-1 transition-colors ${
                                   hasError ? 'text-red-400' : 'text-slate-400'
                                 }`}
                               />
                               <span
-                                className={`text-[11px] font-bold ${
+                                className={`text-[11px] font-bold leading-tight ${
                                   hasError ? 'text-red-500' : 'text-slate-700'
                                 }`}
                               >
-                                {img.label}
+                                {img.shortLabel}
                               </span>
-                              <span className="text-[9px] text-slate-400 mt-0.5">Live Camera</span>
+                              <span className="text-[9px] text-slate-400 mt-0.5">
+                                {img.isRcFallback
+                                  ? isManualOverride
+                                    ? "RC Fallback"
+                                    : "Optional RC"
+                                  : "Required"}
+                              </span>
                             </div>
                           )}
                         </div>

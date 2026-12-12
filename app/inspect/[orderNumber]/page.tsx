@@ -10,6 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import Swal, { showToast } from "@/lib/swal";
 import { LiveCameraModal } from "@/components/ui/live-camera-modal";
 import {
+  INSPECTION_PHOTO_SLOTS,
+  MANDATORY_INSPECTION_KEYS,
+  InspectionPhotoKey,
+  createEmptyInspectionFiles,
+  createEmptyInspectionPreviews,
+} from "@/lib/constants/inspection";
+import {
   Camera,
   CheckCircle2,
   ShieldCheck,
@@ -58,6 +65,9 @@ interface InspectionDetail {
     left?: string;
     right?: string;
     odometer?: string;
+    chassis?: string;
+    rc_front?: string;
+    rc_back?: string;
   } | null;
 }
 
@@ -69,34 +79,14 @@ export default function CustomerSelfInspectionPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // 5 inspection photos
-  const [files, setFiles] = useState<{
-    front: File | null;
-    rear: File | null;
-    left: File | null;
-    right: File | null;
-    odometer: File | null;
-  }>({
-    front: null,
-    rear: null,
-    left: null,
-    right: null,
-    odometer: null,
-  });
+  // 6 mandatory inspection photos + 2 optional RC fallback photos
+  const [files, setFiles] = useState<Record<InspectionPhotoKey, File | null>>(
+    createEmptyInspectionFiles
+  );
 
-  const [filePreviews, setFilePreviews] = useState<{
-    front: string | null;
-    rear: string | null;
-    left: string | null;
-    right: string | null;
-    odometer: string | null;
-  }>({
-    front: null,
-    rear: null,
-    left: null,
-    right: null,
-    odometer: null,
-  });
+  const [filePreviews, setFilePreviews] = useState<Record<InspectionPhotoKey, string | null>>(
+    createEmptyInspectionPreviews
+  );
 
   const [geoData, setGeoData] = useState<GeoData | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -205,15 +195,13 @@ export default function CustomerSelfInspectionPage() {
     e.preventDefault();
 
     const missing: Record<string, string> = {};
-    if (!files.front) missing.front = "Front photo is required";
-    if (!files.rear) missing.rear = "Rear photo is required";
-    if (!files.left) missing.left = "Left side photo is required";
-    if (!files.right) missing.right = "Right side photo is required";
-    if (!files.odometer) missing.odometer = "Odometer reading is required";
+    for (const key of MANDATORY_INSPECTION_KEYS) {
+      if (!files[key]) missing[key] = `${key} photo is required`;
+    }
 
     if (Object.keys(missing).length > 0) {
       setErrors(missing);
-      showToast("warning", "Please take all 5 inspection photos to activate coverage.");
+      showToast("warning", "Please take all 6 mandatory inspection photos to activate coverage.");
       return;
     }
 
@@ -227,6 +215,9 @@ export default function CustomerSelfInspectionPage() {
           left: files.left!,
           right: files.right!,
           odometer: files.odometer!,
+          chassis: files.chassis!,
+          rcFront: files.rcFront,
+          rcBack: files.rcBack,
         },
         geoData || undefined
       );
@@ -377,35 +368,10 @@ export default function CustomerSelfInspectionPage() {
     );
   }
 
-  const angles = [
-    {
-      key: "front" as const,
-      label: "Front View",
-      guide: "Full front bumper & plate",
-    },
-    {
-      key: "rear" as const,
-      label: "Rear View",
-      guide: "Complete rear trunk & lights",
-    },
-    {
-      key: "left" as const,
-      label: "Left Profile",
-      guide: "Driver side & wheels",
-    },
-    {
-      key: "right" as const,
-      label: "Right Profile",
-      guide: "Passenger side & doors",
-    },
-    {
-      key: "odometer" as const,
-      label: "Odometer",
-      guide: "Clear odometer reading (km)",
-    },
-  ];
-
-  const uploadedCount = Object.values(files).filter(Boolean).length;
+  const mandatoryTotal = MANDATORY_INSPECTION_KEYS.length;
+  const mandatoryUploadedCount = MANDATORY_INSPECTION_KEYS.filter((k) => Boolean(files[k])).length;
+  const totalUploadedCount = Object.values(files).filter(Boolean).length;
+  const allMandatoryReady = mandatoryUploadedCount === mandatoryTotal;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50/50 via-slate-50 to-white pb-16">
@@ -529,7 +495,7 @@ export default function CustomerSelfInspectionPage() {
                   </span>
                 </div>
                 <p className="text-blue-700 leading-relaxed text-[11px] sm:text-xs">
-                  Tap each box below to launch the live camera viewfinder. Saved images or gallery uploads cannot be added — all 5 angles must be captured live.
+                  Tap each box below to launch the live camera viewfinder. Saved images or gallery uploads cannot be added — all 6 mandatory angles must be captured live (RC Front &amp; Back are optional fallback).
                 </p>
               </div>
             </div>
@@ -537,13 +503,13 @@ export default function CustomerSelfInspectionPage() {
             {/* Error summary */}
             {Object.keys(errors).length > 0 && (
               <div className="text-xs text-red-600 font-medium bg-red-50 border border-red-200 px-4 py-2.5 rounded-2xl">
-                Please complete all 5 photos to submit your inspection.
+                Please complete all 6 mandatory photos to submit your inspection.
               </div>
             )}
 
-            {/* ── 5 Camera Capture Boxes ── */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {angles.map((ang) => {
+            {/* ── Camera Capture Boxes ── */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {INSPECTION_PHOTO_SLOTS.map((ang) => {
                 const hasFile = Boolean(files[ang.key]);
                 const previewUrl = filePreviews[ang.key];
                 const hasError = Boolean(errors[ang.key]);
@@ -553,11 +519,11 @@ export default function CustomerSelfInspectionPage() {
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => setActiveCameraAngle(ang)}
+                      onClick={() => setActiveCameraAngle({ key: ang.key, label: ang.label, guide: ang.guide })}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          setActiveCameraAngle(ang);
+                          setActiveCameraAngle({ key: ang.key, label: ang.label, guide: ang.guide });
                         }
                       }}
                       className={`relative flex flex-col items-center justify-center h-36 sm:h-40 border-2 rounded-2xl cursor-pointer transition-all overflow-hidden select-none ${
@@ -601,14 +567,14 @@ export default function CustomerSelfInspectionPage() {
                                 hasError ? "text-red-600" : "text-slate-800"
                               }`}
                             >
-                              {ang.label}
+                              {ang.shortLabel}
                             </span>
-                            <span className="text-[10px] text-slate-400 leading-tight block mt-0.5">
+                            <span className="text-[10px] text-slate-400 leading-tight block mt-0.5 line-clamp-2">
                               {ang.guide}
                             </span>
                           </div>
                           <Badge variant="outline" className="text-[9px] mt-1 font-semibold border-blue-200 text-blue-700 bg-blue-50/50">
-                            Live Camera
+                            {ang.isRcFallback ? "Optional RC" : "Required • Live"}
                           </Badge>
                         </div>
                       )}
@@ -651,7 +617,7 @@ export default function CustomerSelfInspectionPage() {
 
             {/* Geotag Indicator */}
             <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-              <span>{uploadedCount} of 5 photos taken</span>
+              <span>{mandatoryUploadedCount} of {mandatoryTotal} mandatory ({totalUploadedCount} total)</span>
               {geoData ? (
                 <span className="text-emerald-600 font-semibold flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" /> Location captured
@@ -670,13 +636,13 @@ export default function CustomerSelfInspectionPage() {
                   <div className="flex items-center gap-1.5 font-bold">
                     <span
                       className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] ${
-                        uploadedCount === 5 ? "bg-emerald-500 text-white" : "bg-blue-600 text-white"
+                        allMandatoryReady ? "bg-emerald-500 text-white" : "bg-blue-600 text-white"
                       }`}
                     >
-                      {uploadedCount === 5 ? "✓" : uploadedCount}
+                      {allMandatoryReady ? "✓" : mandatoryUploadedCount}
                     </span>
-                    <span className={uploadedCount === 5 ? "text-emerald-700 font-extrabold" : "text-slate-800"}>
-                      {uploadedCount === 5 ? "All 5 Photos Ready!" : `${uploadedCount} of 5 photos captured`}
+                    <span className={allMandatoryReady ? "text-emerald-700 font-extrabold" : "text-slate-800"}>
+                      {allMandatoryReady ? `All ${mandatoryTotal} Mandatory Ready!` : `${mandatoryUploadedCount} of ${mandatoryTotal} mandatory captured`}
                     </span>
                   </div>
                   {geoData ? (
@@ -694,7 +660,7 @@ export default function CustomerSelfInspectionPage() {
                   isLoading={isSubmitting}
                   disabled={isSubmitting}
                   className={`w-full sm:w-auto font-bold text-sm py-3.5 sm:py-3 px-6 sm:px-8 rounded-xl sm:rounded-2xl cursor-pointer transition-all ${
-                    uploadedCount === 5
+                    allMandatoryReady
                       ? "bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/30 ring-2 ring-blue-500/40"
                       : "bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/20"
                   }`}

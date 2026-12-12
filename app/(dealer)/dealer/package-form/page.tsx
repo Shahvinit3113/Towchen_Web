@@ -48,6 +48,13 @@ import {
   showOrderErrorModal,
 } from "@/lib/swal";
 import { LiveCameraModal } from "@/components/ui/live-camera-modal";
+import {
+  INSPECTION_PHOTO_SLOTS,
+  MANDATORY_INSPECTION_KEYS,
+  InspectionPhotoKey,
+  createEmptyInspectionFiles,
+  createEmptyInspectionPreviews,
+} from "@/lib/constants/inspection";
 
 const DRAFT_STORAGE_KEY = "dealer_package_form_draft";
 
@@ -100,33 +107,13 @@ export default function DealerPackageFormPage() {
   const [isManualOverride, setIsManualOverride] = useState(false);
 
   // Inspection Photos
-  const [files, setFiles] = useState<{
-    front: File | null;
-    rear: File | null;
-    left: File | null;
-    right: File | null;
-    odometer: File | null;
-  }>({
-    front: null,
-    rear: null,
-    left: null,
-    right: null,
-    odometer: null,
-  });
+  const [files, setFiles] = useState<Record<InspectionPhotoKey, File | null>>(
+    createEmptyInspectionFiles
+  );
 
-  const [filePreviews, setFilePreviews] = useState<{
-    front: string | null;
-    rear: string | null;
-    left: string | null;
-    right: string | null;
-    odometer: string | null;
-  }>({
-    front: null,
-    rear: null,
-    left: null,
-    right: null,
-    odometer: null,
-  });
+  const [filePreviews, setFilePreviews] = useState<Record<InspectionPhotoKey, string | null>>(
+    createEmptyInspectionPreviews
+  );
 
   const [geoData, setGeoData] = useState<{ latitude: number | null; longitude: number | null; captured_at: string } | null>(null);
   const [activeCameraAngle, setActiveCameraAngle] = useState<{
@@ -284,8 +271,8 @@ export default function DealerPackageFormPage() {
     Object.values(filePreviews).forEach((url) => {
       if (url) URL.revokeObjectURL(url);
     });
-    setFilePreviews({ front: null, rear: null, left: null, right: null, odometer: null });
-    setFiles({ front: null, rear: null, left: null, right: null, odometer: null });
+    setFilePreviews(createEmptyInspectionPreviews());
+    setFiles(createEmptyInspectionFiles());
   };
 
   const checkIsCommercialRc = (rc: any): { isCommercial: boolean; reason: string } => {
@@ -494,14 +481,12 @@ export default function DealerPackageFormPage() {
     }
 
     if (step === 4) {
-      const hasAnyPhoto = Boolean(files.front || files.rear || files.left || files.right || files.odometer);
-      const hasAllPhotos = Boolean(files.front && files.rear && files.left && files.right && files.odometer);
-      if (hasAnyPhoto && !hasAllPhotos) {
-        if (!files.front) newErrors.front = "Required if uploading";
-        if (!files.rear) newErrors.rear = "Required if uploading";
-        if (!files.left) newErrors.left = "Required if uploading";
-        if (!files.right) newErrors.right = "Required if uploading";
-        if (!files.odometer) newErrors.odometer = "Required if uploading";
+      const hasAnyPhoto = Object.values(files).some(Boolean);
+      const hasAllMandatory = MANDATORY_INSPECTION_KEYS.every((k) => Boolean(files[k]));
+      if (hasAnyPhoto && !hasAllMandatory) {
+        for (const k of MANDATORY_INSPECTION_KEYS) {
+          if (!files[k]) newErrors[k] = "Required if uploading";
+        }
       }
     }
 
@@ -541,7 +526,7 @@ export default function DealerPackageFormPage() {
 
     setIsProcessing(true);
     try {
-      const hasInspectionImages = Boolean(files.front || files.rear || files.left || files.right || files.odometer);
+      const hasInspectionImages = MANDATORY_INSPECTION_KEYS.every((k) => Boolean(files[k]));
       const payload = {
         customerData: { ...formData },
         vehicleData: { ...formData, odometerReading: Number(formData.odometerReading), carSegment: selectedSegment },
@@ -1127,9 +1112,9 @@ export default function DealerPackageFormPage() {
                 )}
               </div>
 
-              {Object.keys(errors).some((k) => ["front", "rear", "left", "right", "odometer"].includes(k)) && (
+              {Object.keys(errors).some((k) => MANDATORY_INSPECTION_KEYS.includes(k as InspectionPhotoKey)) && (
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-red-600 font-medium bg-red-50 border border-red-200 p-3 sm:px-4 sm:py-2.5 rounded-xl gap-2">
-                  <span>If uploading photos now, please provide all 5 inspection photos, or clear them to allow customer upload.</span>
+                  <span>If uploading photos now, please provide all 6 mandatory inspection photos (front, rear, left, right, odometer, chassis), or clear them to allow customer upload.</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -1141,6 +1126,9 @@ export default function DealerPackageFormPage() {
                         delete clean.left;
                         delete clean.right;
                         delete clean.odometer;
+                        delete clean.chassis;
+                        delete clean.rcFront;
+                        delete clean.rcBack;
                         return clean;
                       });
                     }}
@@ -1151,7 +1139,7 @@ export default function DealerPackageFormPage() {
                 </div>
               )}
 
-              {Boolean(files.front || files.rear || files.left || files.right || files.odometer) && (
+              {Object.values(files).some(Boolean) && (
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-blue-50 border border-blue-200 p-3 sm:px-4 sm:py-2.5 rounded-xl text-xs text-blue-700 gap-1.5">
                   <span className="font-semibold">Photos attached by Dealer</span>
                   <button
@@ -1165,16 +1153,10 @@ export default function DealerPackageFormPage() {
               )}
 
               {/* Photo Cards Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
-                {[
-                  { key: "front", label: "Front View", guide: "Capture full front bumper, hood & license plate" },
-                  { key: "rear", label: "Rear View", guide: "Capture complete rear trunk, taillights & plate" },
-                  { key: "left", label: "Left Side", guide: "Capture full left profile from front to rear" },
-                  { key: "right", label: "Right Side", guide: "Capture full right profile from front to rear" },
-                  { key: "odometer", label: "Odometer", guide: "Capture clear dashboard odometer reading" },
-                ].map((img) => {
-                  const hasFile = Boolean(files[img.key as keyof typeof files]);
-                  const previewUrl = filePreviews[img.key as keyof typeof filePreviews];
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
+                {INSPECTION_PHOTO_SLOTS.map((img) => {
+                  const hasFile = Boolean(files[img.key]);
+                  const previewUrl = filePreviews[img.key];
                   const hasError = Boolean(errors[img.key]);
 
                   return (
@@ -1184,7 +1166,7 @@ export default function DealerPackageFormPage() {
                         tabIndex={0}
                         onClick={() =>
                           setActiveCameraAngle({
-                            key: img.key as keyof typeof files,
+                            key: img.key,
                             label: img.label,
                             guide: img.guide,
                           })
@@ -1193,7 +1175,7 @@ export default function DealerPackageFormPage() {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             setActiveCameraAngle({
-                              key: img.key as keyof typeof files,
+                              key: img.key,
                               label: img.label,
                               guide: img.guide,
                             });
@@ -1216,7 +1198,7 @@ export default function DealerPackageFormPage() {
                             />
                             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-1.5 sm:p-2 flex items-center justify-between">
                               <span className="text-[10px] sm:text-[11px] font-bold text-white drop-shadow truncate">
-                                {img.label}
+                                {img.shortLabel}
                               </span>
                               <span className="text-[9px] font-medium text-blue-200 group-hover:underline">
                                 Retake
@@ -1235,9 +1217,15 @@ export default function DealerPackageFormPage() {
                                 hasError ? "text-red-500" : "text-slate-700"
                               }`}
                             >
-                              {img.label}
+                              {img.shortLabel}
                             </span>
-                            <span className="text-[9px] text-slate-400 mt-0.5">Live Camera</span>
+                            <span className="text-[9px] text-slate-400 mt-0.5">
+                              {img.isRcFallback
+                                ? isManualOverride
+                                  ? "RC Fallback"
+                                  : "Optional RC"
+                                : "Required"}
+                            </span>
                           </div>
                         )}
                       </div>

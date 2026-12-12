@@ -137,9 +137,9 @@ export function LiveCameraModal({
       // Watermark with timestamp and LIVE tag to prove authenticity
       ctx.font = "bold 20px monospace";
       ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-      ctx.fillRect(15, height - 45, 340, 32);
+      ctx.fillRect(15, height - 45, 420, 32);
       ctx.fillStyle = "#ffffff";
-      ctx.fillText(`LIVE CAPTURE: ${new Date().toISOString().slice(0, 19).replace('T', ' ')}`, 25, height - 23);
+      ctx.fillText(`NEXTOW LIVE: ${new Date().toISOString().slice(0, 19).replace('T', ' ')}`, 25, height - 23);
 
       canvas.toBlob(
         (blob) => {
