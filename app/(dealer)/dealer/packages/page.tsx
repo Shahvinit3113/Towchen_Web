@@ -535,11 +535,12 @@ export default function DealerPackagesPage() {
           <button
             key={seg.value}
             onClick={() => setSegment(seg.value)}
-            className={`text-center px-3 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`min-w-0 text-center px-2 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer truncate sm:whitespace-nowrap ${
               segment === seg.value ? "bg-white text-slate-900 shadow-2xs font-black" : "text-slate-500 hover:text-slate-700"
             }`}
           >
-            {seg.label}
+            <span className="sm:hidden">{seg.value}</span>
+            <span className="hidden sm:inline">{seg.label}</span>
           </button>
         ))}
       </div>
