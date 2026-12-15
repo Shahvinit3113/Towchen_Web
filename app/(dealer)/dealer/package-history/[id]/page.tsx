@@ -2,6 +2,7 @@
 import Swal, { showToast } from "@/lib/swal";
 import { GeoData } from "@/lib/api/packages";
 import { LiveCameraModal } from "@/components/ui/live-camera-modal";
+import { TermsAndConditionsCard } from "@/components/packages/terms-and-conditions-card";
 import {
   INSPECTION_PHOTO_SLOTS,
   MANDATORY_INSPECTION_KEYS,
@@ -656,6 +657,36 @@ export default function DealerPackageDetailPage() {
               )}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Quick Certificate Download Card (moved near top for easy access) */}
+      <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-gradient-to-r from-slate-50 via-white to-slate-50 p-3.5 sm:p-4.5 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Download className="h-4 w-4 sm:h-5 sm:w-5" />
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 text-xs sm:text-sm md:text-base">
+              RSA Protection Certificate
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+              Official PDF document containing membership details and emergency contact numbers.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <Button
+            onClick={handleDownload}
+            disabled={downloading}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs font-bold px-4 py-2"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>
+              {downloading ? "Opening Certificate..." : "Download Certificate (PDF)"}
+            </span>
+          </Button>
         </div>
       </div>
 
@@ -1555,35 +1586,8 @@ export default function DealerPackageDetailPage() {
         </div>
       )}
 
-      {/* 6. Footer Certificate Download Card */}
-      <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-gradient-to-r from-slate-50 via-white to-slate-50 p-3.5 sm:p-4.5 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Download className="h-4 w-4 sm:h-5 sm:w-5" />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-900 text-xs sm:text-sm md:text-base">
-              RSA Protection Certificate
-            </h3>
-            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-              Official PDF document containing membership details and emergency contact numbers.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-          <Button
-            onClick={handleDownload}
-            disabled={downloading}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs font-bold px-4 py-2"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>
-              {downloading ? "Opening Certificate..." : "Download Certificate (PDF)"}
-            </span>
-          </Button>
-        </div>
-      </div>
+      {/* 6. Full Terms & Conditions */}
+      <TermsAndConditionsCard />
     </div>
   );
 }

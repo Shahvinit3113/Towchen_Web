@@ -70,12 +70,56 @@ export interface SubmitPackageOrderParams {
   geoData?: GeoData;
 }
 
+export interface IncludedRoadsideServicePayload {
+  title: string;
+  desc: string;
+  icon?: string;
+}
+
+export interface DealerPackagePlanPayload {
+  name: string;
+  plan_period_months: number;
+  incidents: number;
+  distance_km: number;
+  hotel_accommodation?: number;
+  cab_service?: number;
+  price_basic: number;
+  price_standard: number;
+  price_premium: number;
+  is_active?: boolean;
+  included_services?: IncludedRoadsideServicePayload[];
+}
+
 export const packagesApi = {
   getDealerPackagePlans: async (segment?: string): Promise<any> => {
     const params = segment ? { segment } : {};
     const res = await api.get<any>(API_ENDPOINTS.packages.dealerPackagePlan, { params });
     const data = res.data?.data !== undefined ? res.data.data : res.data;
     return Array.isArray(data) ? data : [];
+  },
+
+  createDealerPackagePlan: async (payload: DealerPackagePlanPayload): Promise<any> => {
+    const res = await api.post<any>(API_ENDPOINTS.packages.dealerPackagePlan, payload);
+    return res.data?.data !== undefined ? res.data.data : res.data;
+  },
+
+  updateDealerPackagePlan: async (
+    id: number,
+    payload: Partial<DealerPackagePlanPayload>,
+  ): Promise<any> => {
+    const res = await api.put<any>(`${API_ENDPOINTS.packages.dealerPackagePlan}/${id}`, payload);
+    return res.data?.data !== undefined ? res.data.data : res.data;
+  },
+
+  updateDealerPackagePlanIncludedServices: async (
+    id: number,
+    included_services: IncludedRoadsideServicePayload[],
+  ): Promise<any> => {
+    const res = await api.put<any>(
+      `${API_ENDPOINTS.packages.dealerPackagePlan}/${id}/included-services`,
+      { included_services },
+    );
+    return res.data?.data !== undefined ? res.data.data : res.data;
   },
 
   submitDealerPackageOrder: async (data: SubmitPackageOrderParams) => {

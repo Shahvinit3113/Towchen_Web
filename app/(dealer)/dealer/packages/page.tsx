@@ -41,6 +41,42 @@ import {
   Truck,
 } from "lucide-react";
 import { VEHICLE_SEGMENTS, CarSegmentType } from "@/lib/constants/vehicle-segments";
+
+interface IncludedServiceItem {
+  title: string;
+  desc: string;
+  icon?: string;
+}
+
+const ROADSIDE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  navigation: Navigation,
+  zap: Zap,
+  disc: Disc,
+  fuel: Fuel,
+  "key-round": KeyRound,
+  wrench: Wrench,
+  hotel: Hotel,
+  car: Car,
+  "map-pin": MapPin,
+  headphones: Headphones,
+  shield: Shield,
+};
+
+function getPlanIncludedServices(plan: any): Array<{
+  title: string;
+  desc: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> {
+  const list: IncludedServiceItem[] = Array.isArray(plan?.included_services)
+    ? plan.included_services
+    : [];
+
+  return list.map((item) => ({
+    title: item.title,
+    desc: item.desc,
+    icon: (item.icon && ROADSIDE_ICON_MAP[item.icon]) || Shield,
+  }));
+}
 import Swal, {
   Toast,
   showToast,
@@ -806,53 +842,7 @@ export default function DealerPackagesPage() {
                           All Included Services
                         </p>
                         <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                          {[
-                            {
-                              title: "24x7 Breakdown Towing",
-                              desc: `Up to ${plan.distance_km || 50} km to nearest workshop`,
-                              icon: Navigation,
-                            },
-                            {
-                              title: "Battery Jumpstart",
-                              desc: "Quick on-site jumpstart assistance",
-                              icon: Zap,
-                            },
-                            {
-                              title: "Flat Tyre Wheel Swap",
-                              desc: "On-site replacement with spare tyre",
-                              icon: Disc,
-                            },
-                            {
-                              title: "Emergency Fuel Assistance",
-                              desc: "Up to 5L delivered directly to vehicle",
-                              icon: Fuel,
-                            },
-                            {
-                              title: "Locked Key Retrieval",
-                              desc: "Safe retrieval of keys locked inside",
-                              icon: KeyRound,
-                            },
-                            {
-                              title: "Minor Mechanical Fix",
-                              desc: "On-site minor electrical/mechanical repairs",
-                              icon: Wrench,
-                            },
-                            {
-                              title: "Hotel Stay Allowance",
-                              desc: `${plan.hotel_accommodation || 0} nights if stranded away from city`,
-                              icon: Hotel,
-                            },
-                            {
-                              title: "Alternative Cab Facility",
-                              desc: `${plan.cab_service || 0} rides for passenger onward travel`,
-                              icon: Car,
-                            },
-                            {
-                              title: "24/7 Helpline & Claims",
-                              desc: "Dedicated toll-free priority claim desk",
-                              icon: Headphones,
-                            },
-                          ].map((item, idx) => (
+                          {getPlanIncludedServices(plan).map((item, idx) => (
                             <div
                               key={idx}
                               className="flex items-start gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200/70 text-xs"
@@ -972,58 +962,7 @@ export default function DealerPackagesPage() {
                 Included Roadside Services
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 sm:max-h-56 overflow-y-auto pr-0.5">
-                {[
-                  {
-                    title: "Breakdown Towing",
-                    desc: `Up to ${viewingDetailPlan.distance_km || 50} km free`,
-                    icon: Navigation,
-                  },
-                  {
-                    title: "Battery Jumpstart",
-                    desc: "On-site battery boost",
-                    icon: Zap,
-                  },
-                  {
-                    title: "Flat Tyre Puncture",
-                    desc: "Spare wheel replacement",
-                    icon: Disc,
-                  },
-                  {
-                    title: "Emergency Fuel",
-                    desc: "Up to 5L delivered",
-                    icon: Fuel,
-                  },
-                  {
-                    title: "Key Lockout",
-                    desc: "Locked vehicle key retrieval",
-                    icon: KeyRound,
-                  },
-                  {
-                    title: "Minor Mechanical Fix",
-                    desc: "On-site troubleshooting",
-                    icon: Wrench,
-                  },
-                  {
-                    title: "Hotel Stay Allowance",
-                    desc: `${viewingDetailPlan.hotel_accommodation || 0}N if stranded away`,
-                    icon: Hotel,
-                  },
-                  {
-                    title: "Alternative Cab",
-                    desc: `${viewingDetailPlan.cab_service || 0} rides for travel`,
-                    icon: Car,
-                  },
-                  {
-                    title: "Nationwide Coverage",
-                    desc: "Highways & cities pan-India",
-                    icon: MapPin,
-                  },
-                  {
-                    title: "24/7 Helpline",
-                    desc: "Priority dealer claim desk",
-                    icon: Headphones,
-                  },
-                ].map((item, idx) => (
+                {getPlanIncludedServices(viewingDetailPlan).map((item, idx) => (
                   <div
                     key={idx}
                     className="flex items-center gap-2 py-1 px-2 rounded-lg bg-slate-50/80 border border-slate-200/60 text-xs"

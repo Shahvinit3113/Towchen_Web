@@ -20,6 +20,7 @@ import {
   Car,
   Hotel,
   Navigation,
+  Shield,
   ChevronDown,
   Wrench,
   Zap,
@@ -1446,14 +1447,30 @@ export default function DealerPackageFormPage() {
 
                             {/* Inclusions Breakdown */}
                             <div className="grid grid-cols-2 gap-1.5 text-[10px] sm:text-xs text-slate-600 pt-0.5">
-                              <div className="flex items-center gap-1.5"><Navigation className="h-3 w-3 text-primary shrink-0" /> Free Towing ({plan.distance_km || 50}km)</div>
-                              <div className="flex items-center gap-1.5"><Zap className="h-3 w-3 text-primary shrink-0" /> Battery Jumpstart</div>
-                              <div className="flex items-center gap-1.5"><Disc className="h-3 w-3 text-primary shrink-0" /> Flat Tyre Fix</div>
-                              <div className="flex items-center gap-1.5"><Fuel className="h-3 w-3 text-primary shrink-0" /> Fuel Delivery</div>
-                              <div className="flex items-center gap-1.5"><KeyRound className="h-3 w-3 text-primary shrink-0" /> Key Lockout</div>
-                              <div className="flex items-center gap-1.5"><Wrench className="h-3 w-3 text-primary shrink-0" /> Minor Repair</div>
-                              <div className="flex items-center gap-1.5"><Hotel className="h-3 w-3 text-primary shrink-0" /> Hotel Stay Allowance</div>
-                              <div className="flex items-center gap-1.5"><Headphones className="h-3 w-3 text-primary shrink-0" /> 24/7 Priority Support</div>
+                              {(Array.isArray(plan.included_services) ? plan.included_services : []).map(
+                                (item: { title: string; desc?: string; icon?: string }, idx: number) => {
+                                  const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+                                    navigation: Navigation,
+                                    zap: Zap,
+                                    disc: Disc,
+                                    fuel: Fuel,
+                                    "key-round": KeyRound,
+                                    wrench: Wrench,
+                                    hotel: Hotel,
+                                    car: Car,
+                                    "map-pin": MapPin,
+                                    headphones: Headphones,
+                                    shield: Shield,
+                                  };
+                                  const IconComp = (item.icon && iconMap[item.icon]) || Shield;
+                                  return (
+                                    <div key={idx} className="flex items-center gap-1.5">
+                                      <IconComp className="h-3 w-3 text-primary shrink-0" />
+                                      <span className="truncate">{item.title}</span>
+                                    </div>
+                                  );
+                                },
+                              )}
                             </div>
                           </div>
                         )}
