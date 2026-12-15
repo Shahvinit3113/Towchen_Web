@@ -41,7 +41,7 @@ export function PublicHeader() {
           "sticky top-0 z-50 w-full h-14 sm:h-16 lg:h-20 transition-all duration-300",
           isHome && "-mb-14 sm:-mb-16 lg:-mb-20",
           isScrolled
-            ? "bg-[#003EF9]/95 backdrop-blur-md border-b border-white/20 shadow-lg shadow-[#003EF9]/25 text-white"
+            ? "bg-[#003EF9]/95 border-b border-white/20 shadow-lg shadow-[#003EF9]/25 text-white"
             : isHome
             ? mobileMenuOpen
               ? "bg-[#003EF9] border-b border-white/20 text-white"
@@ -52,14 +52,13 @@ export function PublicHeader() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
           <div className="flex items-center justify-between h-full">
             {/* Logo */}
-            <Link href="/" className="flex items-center group shrink-0">
+            <Link href="/" aria-label="NextTow Home" className="flex items-center group shrink-0">
               <Image
                 src="/NEXPOW1.png"
                 alt="NextTow"
                 width={160}
                 height={34}
                 priority
-                unoptimized
                 className="h-6 sm:h-7 md:h-8 lg:h-9 w-auto object-contain transition-transform group-hover:scale-105"
               />
             </Link>
@@ -74,7 +73,7 @@ export function PublicHeader() {
                     href={link.href}
                     className={`text-sm font-semibold transition-colors ${
                       isDealer
-                        ? "text-white hover:text-white flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 shrink-0 backdrop-blur-xs"
+                        ? "text-white hover:text-white flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 shrink-0"
                         : "text-white/90 hover:text-white"
                     }`}
                   >
@@ -89,7 +88,7 @@ export function PublicHeader() {
             <div className="hidden lg:flex items-center gap-3 xl:gap-5 shrink-0">
               <a
                 href={`tel:${siteConfig.emergencyPhoneRaw}`}
-                className="flex items-center gap-1.5 xl:gap-2 text-sm font-bold text-white hover:text-white/90 transition-colors bg-white/10 hover:bg-white/20 px-3.5 py-2 rounded-xl border border-white/20 backdrop-blur-xs"
+                className="flex items-center gap-1.5 xl:gap-2 text-sm font-bold text-white hover:text-white/90 transition-colors bg-white/15 hover:bg-white/20 px-3.5 py-2 rounded-xl border border-white/20"
                 title="Call 24/7 Dispatch"
               >
                 <Phone className="h-4 w-4 text-white shrink-0" />

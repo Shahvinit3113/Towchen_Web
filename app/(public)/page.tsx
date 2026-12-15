@@ -4,6 +4,7 @@ import {
   constructMetadata,
   generateLocalBusinessSchema,
   generateOrganizationSchema,
+  generateWebSiteSchema,
 } from "@/config/seo";
 import { siteConfig } from "@/config/site";
 import { EstimateWidget } from "@/components/estimate/estimate-widget";
@@ -32,6 +33,7 @@ export const metadata = constructMetadata({
 });
 
 export default function HomePage() {
+  const webSiteSchema = generateWebSiteSchema();
   const localBusinessSchema = generateLocalBusinessSchema();
   const organizationSchema = generateOrganizationSchema();
 
@@ -41,42 +43,42 @@ export default function HomePage() {
       title: "Flatbed Towing",
       desc: "Safe transport for all vehicle types including luxury, AWD, and lowered cars.",
       icon: Truck,
-      href: "/services#flatbed-towing",
+      href: "/services/flatbed-towing",
     },
     {
       id: "jumpstart",
       title: "Jump Start",
       desc: "Fast battery boost to get you back on the road in minutes.",
       icon: BatteryCharging,
-      href: "/services#jumpstart",
+      href: "/services/battery-jumpstart",
     },
     {
       id: "flat-tire",
       title: "Tire Change",
       desc: "Roadside tire swap with your spare — quick and safe.",
       icon: Disc,
-      href: "/services#flat-tire",
+      href: "/services/flat-tire-service",
     },
     {
       id: "fuel-delivery",
       title: "Fuel Delivery",
       desc: "Emergency fuel delivered to your exact location, any time.",
       icon: Fuel,
-      href: "/services#fuel-delivery",
+      href: "/services/fuel-delivery",
     },
     {
       id: "lockout",
       title: "Lockout Service",
       desc: "Professional unlock for cars, trucks, and commercial vehicles.",
       icon: Key,
-      href: "/services#lockout",
+      href: "/services/lockout-assistance",
     },
     {
       id: "accident-recovery",
       title: "Vehicle Recovery",
       desc: "Off-road, ditch, and accident recovery by certified operators.",
       icon: Shield,
-      href: "/services#accident-recovery",
+      href: "/services/accident-recovery",
     },
   ];
 
@@ -139,6 +141,10 @@ export default function HomePage() {
       {/* Structured SEO Data */}
       <script
         type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteSchema) }}
+      />
+      <script
+        type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
       />
       <script
@@ -148,18 +154,21 @@ export default function HomePage() {
 
       {/* 1. HERO SECTION - Desktop 2-column & Compact Mobile Hero */}
       <section className="relative overflow-visible z-20 bg-[linear-gradient(180deg,#003EF9_0%,#0031c7_15%,#081d52_55%,#071330_100%)] text-white pt-20 pb-16 sm:pt-28 sm:pb-20 lg:pt-40 lg:pb-28 lg:min-h-[760px] xl:min-h-[820px] lg:flex lg:items-center border-b border-white/10">
-        {/* Subtle background glow & radial gradient */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-30">
-          <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#003EF9] rounded-full blur-[140px]" />
-          <div className="absolute top-1/2 -right-40 w-96 h-96 bg-primary rounded-full blur-[160px]" />
-        </div>
+        {/* Subtle background radial glow (GPU-friendly, no CSS blur filter) */}
+        <div
+          className="absolute inset-0 pointer-events-none overflow-hidden opacity-40"
+          style={{
+            background:
+              "radial-gradient(circle at 0% 0%, rgba(0,62,249,0.55) 0%, transparent 45%), radial-gradient(circle at 100% 60%, rgba(0,62,249,0.35) 0%, transparent 45%)",
+          }}
+        />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-12 items-center">
             {/* Left Column: Hero Text & CTAs */}
             <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left">
               {/* Status Pill Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] sm:text-xs font-semibold backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-[11px] sm:text-xs font-semibold">
                 <span className="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-emerald-500" />
@@ -192,7 +201,7 @@ export default function HomePage() {
 
                 <a
                   href="#estimate-calculator"
-                  className="w-full sm:w-auto inline-flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/15 text-white border border-white/30 font-bold py-3.5 px-6 sm:py-4 sm:px-8 text-sm sm:text-base backdrop-blur-sm transition-all active:scale-95"
+                  className="w-full sm:w-auto inline-flex items-center justify-center rounded-2xl bg-white/15 hover:bg-white/20 text-white border border-white/30 font-bold py-3.5 px-6 sm:py-4 sm:px-8 text-sm sm:text-base transition-all active:scale-95"
                 >
                   GET A TOWING ESTIMATE
                 </a>
@@ -289,7 +298,7 @@ export default function HomePage() {
                       href={srv.href}
                       className="text-xs sm:text-sm font-bold text-primary hover:text-secondary inline-flex items-center gap-1.5 transition-colors min-h-[36px]"
                     >
-                      <span>Learn more</span>
+                      <span>Explore {srv.title}</span>
                       <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </Link>
                   </div>
@@ -399,7 +408,7 @@ export default function HomePage() {
                 </div>
 
                 {/* Floating Glass ETA Card */}
-                <div className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center gap-3.5 mt-4">
+                <div className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white/15 border border-white/20 flex items-center gap-3.5 mt-4">
                   <div className="p-2.5 sm:p-3 rounded-xl bg-primary text-white shrink-0">
                     <Clock className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>

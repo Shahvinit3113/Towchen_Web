@@ -11,13 +11,12 @@ export function PublicFooter() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-white/10">
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
-            <Link href="/" className="inline-flex items-center group">
+            <Link href="/" aria-label="NextTow Home" className="inline-flex items-center group">
               <Image
                 src="/NEXPOW1.png"
                 alt="NextTow"
                 width={170}
                 height={36}
-                unoptimized
                 className="h-8 sm:h-9 w-auto object-contain transition-opacity group-hover:opacity-90"
               />
             </Link>

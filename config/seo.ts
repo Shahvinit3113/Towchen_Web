@@ -91,6 +91,21 @@ export function constructMetadata({
   };
 }
 
+export function generateWebSiteSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${siteConfig.url}/#website`,
+    name: siteConfig.name,
+    alternateName: ["NextTow", "NextTow Roadside Assistance", "nextow.in"],
+    url: siteConfig.url,
+    inLanguage: "en-IN",
+    publisher: {
+      "@id": `${siteConfig.url}/#organization`,
+    },
+  };
+}
+
 export function generateOrganizationSchema() {
   return {
     "@context": "https://schema.org",

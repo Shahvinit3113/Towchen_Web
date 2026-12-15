@@ -38,6 +38,7 @@ import {
   Search,
   Info,
   Plus,
+  Truck,
 } from "lucide-react";
 import { VEHICLE_SEGMENTS, CarSegmentType } from "@/lib/constants/vehicle-segments";
 import Swal, {
@@ -64,6 +65,24 @@ const CAR_SEGMENTS = [
 
 const getSegmentLabel = (val: string) => {
   return CAR_SEGMENTS.find((s) => s.value === val || s.label.toLowerCase() === val?.toLowerCase())?.label || val;
+};
+
+const getPlanPrice = (plan: any, seg: string): number => {
+  if (plan?.resolved_price !== undefined && plan?.resolved_price !== null) {
+    return Number(plan.resolved_price);
+  }
+  if (seg === "Standard") return Number(plan?.price_standard ?? plan?.price_basic ?? 0);
+  if (seg === "Premium") return Number(plan?.price_premium ?? plan?.price_basic ?? 0);
+  return Number(plan?.price_basic ?? 0);
+};
+
+const getPlanHydraCount = (plan: any, seg: string): number => {
+  if (plan?.resolved_hydra !== undefined && plan?.resolved_hydra !== null) {
+    return Number(plan.resolved_hydra);
+  }
+  if (seg === "Standard") return Number(plan?.hydra_standard ?? plan?.hydra_basic ?? 0);
+  if (seg === "Premium") return Number(plan?.hydra_premium ?? plan?.hydra_basic ?? 0);
+  return Number(plan?.hydra_basic ?? 0);
 };
 
 const initialFormData = {
@@ -578,6 +597,8 @@ export default function DealerPackagesPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-6 items-start">
           {plans.map((plan) => {
             const isExpanded = expandedPlanId === plan.id;
+            const planPrice = getPlanPrice(plan, segment);
+            const hydraCount = getPlanHydraCount(plan, segment);
 
             return (
               <div
@@ -617,6 +638,16 @@ export default function DealerPackagesPage() {
                     </Badge>
                   </div>
 
+                  {/* Plan Pricing Strip */}
+                  <div className="mb-3 sm:mb-4 flex items-baseline justify-between rounded-lg sm:rounded-xl bg-primary/5 border border-primary/15 px-3 py-2">
+                    <span className="text-[11px] sm:text-xs font-semibold text-slate-600">
+                      Plan Price
+                    </span>
+                    <span className="text-lg sm:text-xl font-black text-primary tracking-tight">
+                      {formatCurrency(planPrice)}
+                    </span>
+                  </div>
+
                   {/* Features Grid */}
                   <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-3.5 sm:mb-5">
                     <div className="flex items-center gap-2 sm:gap-2.5 bg-slate-50 rounded-lg sm:rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2.5">
@@ -653,6 +684,15 @@ export default function DealerPackagesPage() {
                           {plan.cab_service || 0} Rides
                         </p>
                         <p className="text-[10px] text-slate-500">Cab Service</p>
+                      </div>
+                    </div>
+                    <div className="col-span-2 flex items-center gap-2 sm:gap-2.5 bg-slate-50 rounded-lg sm:rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2.5">
+                      <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary shrink-0" />
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">
+                          {hydraCount} {hydraCount === 1 ? "Service" : "Services"}
+                        </p>
+                        <p className="text-[10px] text-slate-500">Hydra Service</p>
                       </div>
                     </div>
                   </div>
@@ -749,6 +789,12 @@ export default function DealerPackagesPage() {
                             <span className="text-slate-400 block text-[10px]">Hotel & Cab</span>
                             <strong className="text-slate-800 font-bold">
                               {plan.hotel_accommodation || 0}N / {plan.cab_service || 0} Rides
+                            </strong>
+                          </div>
+                          <div className="col-span-2 bg-white/90 rounded-lg p-2 border border-slate-200/70 shadow-2xs flex items-center justify-between">
+                            <span className="text-slate-400 text-[10px]">Hydra Service</span>
+                            <strong className="text-slate-800 font-bold">
+                              {hydraCount} {hydraCount === 1 ? "Service" : "Services"}
                             </strong>
                           </div>
                         </div>
@@ -867,10 +913,13 @@ export default function DealerPackagesPage() {
                   Coverage
                 </span>
               </div>
+              <span className="text-sm sm:text-base font-black text-primary shrink-0">
+                {formatCurrency(getPlanPrice(viewingDetailPlan, segment))}
+              </span>
             </div>
 
-            {/* 4 Stats Compact Strip */}
-            <div className="grid grid-cols-4 gap-1.5 text-center">
+            {/* 5 Stats Compact Strip */}
+            <div className="grid grid-cols-5 gap-1.5 text-center">
               <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200/70">
                 <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">
                   Incidents
@@ -904,6 +953,15 @@ export default function DealerPackagesPage() {
                 </span>
                 <strong className="text-xs sm:text-sm font-bold text-slate-900 block truncate">
                   {viewingDetailPlan.cab_service || 0} Rides
+                </strong>
+              </div>
+
+              <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200/70">
+                <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">
+                  Hydra
+                </span>
+                <strong className="text-xs sm:text-sm font-bold text-slate-900 block truncate">
+                  {getPlanHydraCount(viewingDetailPlan, segment)}
                 </strong>
               </div>
             </div>
