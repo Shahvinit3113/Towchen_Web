@@ -21,12 +21,12 @@ export function PublicFooter() {
               />
             </Link>
 
-            <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
+            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
               Fast, reliable towing and emergency roadside assistance available 24/7/365. Upfront pricing, real-time tracking, and certified drivers.
             </p>
 
             <div className="pt-2">
-              <p className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+              <p className="text-xs uppercase font-bold text-slate-300 tracking-wider">
                 24/7 Emergency Dispatch
               </p>
               <a
@@ -54,7 +54,7 @@ export function PublicFooter() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
               Services
             </h3>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <ul className="space-y-2.5 text-sm text-slate-300">
               <li>
                 <Link href="/services/flatbed-towing" className="hover:text-white transition-colors">
                   Flatbed Towing
@@ -98,7 +98,7 @@ export function PublicFooter() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
               Company
             </h3>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <ul className="space-y-2.5 text-sm text-slate-300">
               <li>
                 <Link href="/about" className="hover:text-white transition-colors">
                   About Us
@@ -124,16 +124,16 @@ export function PublicFooter() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-300 gap-4">
           <p>© 2026 NextTow Technologies. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <Link href="/about" className="hover:text-slate-400 transition-colors">
+            <Link href="/about" className="hover:text-white transition-colors">
               Privacy Policy
             </Link>
-            <Link href="/about" className="hover:text-slate-400 transition-colors">
+            <Link href="/about" className="hover:text-white transition-colors">
               Terms of Service
             </Link>
-            <Link href="/about" className="hover:text-slate-400 transition-colors">
+            <Link href="/about" className="hover:text-white transition-colors">
               Accessibility
             </Link>
           </div>

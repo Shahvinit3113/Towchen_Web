@@ -211,17 +211,17 @@ export default function HomePage() {
               <div className="pt-5 sm:pt-6 border-t border-white/15 grid grid-cols-3 gap-2 text-center lg:text-left">
                 <div>
                   <p className="text-lg sm:text-2xl lg:text-3xl font-black text-white">40K+</p>
-                  <p className="text-[10px] sm:text-xs text-white/70 uppercase tracking-wide mt-0.5">Tows Done</p>
+                  <p className="text-[10px] sm:text-xs text-white/85 uppercase tracking-wide mt-0.5">Tows Done</p>
                 </div>
                 <div>
                   <p className="text-lg sm:text-2xl lg:text-3xl font-black text-emerald-400 flex items-center justify-center lg:justify-start gap-1">
                     4.9<span className="text-amber-400 text-xs sm:text-sm">★</span>
                   </p>
-                  <p className="text-[10px] sm:text-xs text-white/70 uppercase tracking-wide mt-0.5">Rating</p>
+                  <p className="text-[10px] sm:text-xs text-white/85 uppercase tracking-wide mt-0.5">Rating</p>
                 </div>
                 <div>
                   <p className="text-lg sm:text-2xl lg:text-3xl font-black text-white">24/7</p>
-                  <p className="text-[10px] sm:text-xs text-white/70 uppercase tracking-wide mt-0.5">Available</p>
+                  <p className="text-[10px] sm:text-xs text-white/85 uppercase tracking-wide mt-0.5">Available</p>
                 </div>
               </div>
             </div>
@@ -240,19 +240,19 @@ export default function HomePage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8">
             <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none p-3.5 sm:p-5 lg:p-0 border border-slate-200/80 lg:border-0 lg:border-r lg:border-slate-200/80 lg:pr-6 text-center lg:text-left shadow-xs lg:shadow-none min-w-0">
               <p className="text-xl sm:text-3xl lg:text-4xl font-black text-slate-900 truncate">20 Min</p>
-              <p className="text-[10px] sm:text-xs text-slate-500 font-medium mt-1 leading-snug">Average Arrival Time</p>
+              <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 leading-snug">Average Arrival Time</p>
             </div>
             <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none p-3.5 sm:p-5 lg:p-0 border border-slate-200/80 lg:border-0 lg:border-r lg:border-slate-200/80 lg:pr-6 text-center lg:text-left shadow-xs lg:shadow-none min-w-0">
               <p className="text-xl sm:text-3xl lg:text-4xl font-black text-slate-900 truncate">40,000+</p>
-              <p className="text-[10px] sm:text-xs text-slate-500 font-medium mt-1 leading-snug">Vehicles Towed</p>
+              <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 leading-snug">Vehicles Towed</p>
             </div>
             <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none p-3.5 sm:p-5 lg:p-0 border border-slate-200/80 lg:border-0 lg:border-r lg:border-slate-200/80 lg:pr-6 text-center lg:text-left shadow-xs lg:shadow-none min-w-0">
               <p className="text-xl sm:text-3xl lg:text-4xl font-black text-slate-900 truncate">4.9 / 5</p>
-              <p className="text-[10px] sm:text-xs text-slate-500 font-medium mt-1 leading-snug">Customer Rating</p>
+              <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 leading-snug">Customer Rating</p>
             </div>
             <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none p-3.5 sm:p-5 lg:p-0 border border-slate-200/80 lg:border-0 text-center lg:text-left shadow-xs lg:shadow-none min-w-0">
-              <p className="text-xl sm:text-3xl lg:text-4xl font-black text-emerald-600 truncate">98.6%</p>
-              <p className="text-[10px] sm:text-xs text-slate-500 font-medium mt-1 leading-snug">On-Time Arrival</p>
+              <p className="text-xl sm:text-3xl lg:text-4xl font-black text-emerald-700 truncate">98.6%</p>
+              <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 leading-snug">On-Time Arrival</p>
             </div>
           </div>
         </div>
@@ -384,7 +384,7 @@ export default function HomePage() {
                       <CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm sm:text-base font-bold text-slate-900">{pt.title}</h4>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900">{pt.title}</h3>
                       <p className="text-xs sm:text-sm text-slate-600 mt-0.5">{pt.desc}</p>
                     </div>
                   </div>
@@ -442,7 +442,7 @@ export default function HomePage() {
                 ))}
               </div>
               <span className="text-xs sm:text-sm font-bold text-slate-800 ml-1">4.9</span>
-              <span className="text-xs sm:text-sm text-slate-500">from 8,200+ reviews</span>
+              <span className="text-xs sm:text-sm text-slate-600">from 8,200+ reviews</span>
             </div>
           </div>
 
@@ -464,7 +464,7 @@ export default function HomePage() {
                 </div>
                 <div className="pt-3 sm:pt-4 border-t border-slate-100 mt-4">
                   <p className="text-sm font-bold text-slate-900">{t.name}</p>
-                  <p className="text-xs text-slate-500">{t.location}</p>
+                  <p className="text-xs text-slate-600">{t.location}</p>
                 </div>
               </div>
             ))}
@@ -509,7 +509,7 @@ export default function HomePage() {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
             Stuck on the Road? Help is One Call Away.
           </h2>
-          <p className="text-blue-100 text-xs sm:text-sm sm:text-base max-w-xl mx-auto">
+          <p className="text-white/90 text-xs sm:text-sm sm:text-base max-w-xl mx-auto">
             Available 24 hours a day, 7 days a week. A certified driver is always ready.
           </p>
 

@@ -410,7 +410,7 @@ export function EstimateWidget() {
           <h2 className="text-xl sm:text-2xl lg:text-[28px] font-black text-slate-900 tracking-tight leading-tight">
             Get Your Towing Estimate
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             Approximate pricing, no hidden fees. Know your estimated cost before we arrive.
           </p>
         </div>
@@ -469,7 +469,7 @@ export function EstimateWidget() {
             </div>
           </div>
 
-          <span className="text-xs sm:text-sm font-semibold text-slate-500 ml-1 truncate">
+          <span className="text-xs sm:text-sm font-semibold text-slate-600 ml-1 truncate">
             {currentStep === 1 && "Locations"}
             {currentStep === 2 && "Service"}
             {currentStep === 3 && "Estimate"}
@@ -481,7 +481,7 @@ export function EstimateWidget() {
           <div className="space-y-4 pt-0.5">
             {/* Pickup */}
             <div className="space-y-1.5">
-              <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-800">
+              <label htmlFor="pickup-location" className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-800">
                 Pickup Location
               </label>
               <AddressAutocompleteInput
@@ -532,7 +532,7 @@ export function EstimateWidget() {
 
             {/* Drop-off */}
             <div className="space-y-1.5">
-              <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-800">
+              <label htmlFor="drop-location" className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-800">
                 Drop-Off Location
               </label>
               <AddressAutocompleteInput
@@ -652,7 +652,7 @@ export function EstimateWidget() {
                             <span
                               className={cn(
                                 "text-[10px] font-semibold block truncate mt-0.5",
-                                isSelected ? "text-blue-600" : "text-slate-400"
+                                isSelected ? "text-blue-700" : "text-slate-600"
                               )}
                             >
                               {service.service_name}
@@ -727,7 +727,7 @@ export function EstimateWidget() {
                       ? `${estimate.distanceMiles}mi`
                       : `${estimate.distanceKm || 5.1}km`)}
                 </p>
-                <p className="text-[9px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-1 truncate">
+                <p className="text-[9px] sm:text-[11px] font-bold text-slate-600 uppercase tracking-wider mt-1 truncate">
                   Distance
                 </p>
               </div>
@@ -752,7 +752,7 @@ export function EstimateWidget() {
                 <p className="text-base sm:text-xl lg:text-2xl font-black text-blue-600 truncate">
                   {estimate.durationFormatted || `${estimate.estimatedEtaMinutes ?? 22}m`}
                 </p>
-                <p className="text-[9px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-1 truncate">
+                <p className="text-[9px] sm:text-[11px] font-bold text-slate-600 uppercase tracking-wider mt-1 truncate">
                   ETA
                 </p>
               </div>
