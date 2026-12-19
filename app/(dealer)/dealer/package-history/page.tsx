@@ -117,6 +117,11 @@ export default function DealerPackageHistoryPage() {
     return s === "active" || s === "success";
   };
 
+  const isOrderPendingPayment = (order: any) => {
+    const s = String(order.status || "").toLowerCase();
+    return s === "pendingpayment" || s === "pending_payment";
+  };
+
   const isOrderPending = (order: any) => {
     const s = String(order.status || "").toLowerCase();
     return s === "pendinginspection" || s === "pending_inspection";
@@ -126,7 +131,7 @@ export default function DealerPackageHistoryPage() {
   const filteredOrders = orders.filter((order) => {
     if (statusFilter === "all") return true;
     if (statusFilter === "active") return isOrderActive(order);
-    if (statusFilter === "pending") return isOrderPending(order);
+    if (statusFilter === "pending") return isOrderPending(order) || isOrderPendingPayment(order);
     if (statusFilter === "expired") return isOrderExpired(order);
     return true;
   });
@@ -275,9 +280,16 @@ export default function DealerPackageHistoryPage() {
           // Mobile Compact Feed
           paginatedOrders.map((order) => {
             const isExpired = isOrderExpired(order);
-            const isActive = isOrderActive(order);
+            const isPendingPayment = isOrderPendingPayment(order);
+            const isActive = isOrderActive(order) && !isPendingPayment;
             const isPending = isOrderPending(order);
-            const displayStatus = isExpired ? "Expired" : isPending ? "Pending Inspection" : (order.status || "Active");
+            const displayStatus = isExpired
+              ? "Expired"
+              : isPendingPayment
+                ? "Pending Payment"
+                : isPending
+                  ? "Pending Inspection"
+                  : (order.status || "Active");
 
             return (
               <div
@@ -297,11 +309,11 @@ export default function DealerPackageHistoryPage() {
                   </div>
 
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isExpired ? "bg-rose-50 text-rose-700 border border-rose-200" : isPending ? "bg-amber-50 text-amber-700 border border-amber-200" : isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isExpired ? "bg-rose-50 text-rose-700 border border-rose-200" : isPendingPayment ? "bg-orange-50 text-orange-700 border border-orange-200" : isPending ? "bg-amber-50 text-amber-700 border border-amber-200" : isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200"
                       }`}
                   >
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${isExpired ? "bg-rose-500" : isPending ? "bg-amber-500" : isActive ? "bg-emerald-500" : "bg-slate-400"
+                      className={`w-1.5 h-1.5 rounded-full ${isExpired ? "bg-rose-500" : isPendingPayment ? "bg-orange-500" : isPending ? "bg-amber-500" : isActive ? "bg-emerald-500" : "bg-slate-400"
                         }`}
                     />
                     <span>{displayStatus}</span>
@@ -422,9 +434,16 @@ export default function DealerPackageHistoryPage() {
               ) : (
                 paginatedOrders.map((order) => {
                   const isExpired = isOrderExpired(order);
-                  const isActive = isOrderActive(order);
+                  const isPendingPayment = isOrderPendingPayment(order);
+                  const isActive = isOrderActive(order) && !isPendingPayment;
                   const isPending = isOrderPending(order);
-                  const displayStatus = isExpired ? "Expired" : isPending ? "Pending Inspection" : (order.status || "Active");
+                  const displayStatus = isExpired
+                    ? "Expired"
+                    : isPendingPayment
+                      ? "Pending Payment"
+                      : isPending
+                        ? "Pending Inspection"
+                        : (order.status || "Active");
 
                   return (
                     <tr
@@ -487,11 +506,11 @@ export default function DealerPackageHistoryPage() {
                       </td>
                       <td className="py-3.5 px-4">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${isExpired ? "bg-rose-50 text-rose-700 border border-rose-200" : isPending ? "bg-amber-50 text-amber-700 border border-amber-200" : isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200"
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${isExpired ? "bg-rose-50 text-rose-700 border border-rose-200" : isPendingPayment ? "bg-orange-50 text-orange-700 border border-orange-200" : isPending ? "bg-amber-50 text-amber-700 border border-amber-200" : isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200"
                             }`}
                         >
                           <span
-                            className={`w-1.5 h-1.5 rounded-full ${isExpired ? "bg-rose-500" : isPending ? "bg-amber-500" : isActive ? "bg-emerald-500" : "bg-slate-400"
+                            className={`w-1.5 h-1.5 rounded-full ${isExpired ? "bg-rose-500" : isPendingPayment ? "bg-orange-500" : isPending ? "bg-amber-500" : isActive ? "bg-emerald-500" : "bg-slate-400"
                               }`}
                           />
                           <span>{displayStatus}</span>

@@ -188,6 +188,13 @@ export const packagesApi = {
     return res?.data?.data ?? res?.data;
   },
 
+  retryDealerPackagePayment: async (orderId: number | string) => {
+    const res = await api.post<any>(
+      API_ENDPOINTS.packages.dealerPackageOrderRetryPayment(orderId)
+    );
+    return res?.data?.data ?? res?.data;
+  },
+
   getDealerPackageOrders: async (params?: {
     page?: number;
     limit?: number;

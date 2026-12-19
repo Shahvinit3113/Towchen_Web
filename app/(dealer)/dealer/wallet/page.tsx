@@ -718,6 +718,9 @@ export default function WalletPage() {
                 >
                   <option value="">All Payment Statuses</option>
                   <option value="Completed">Completed</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Failed">Failed</option>
+                  <option value="Refunded">Refunded</option>
                   <option value="PendingInternalSettlement">
                     PendingInternalSettlement
                   </option>

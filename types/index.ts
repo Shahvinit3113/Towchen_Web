@@ -255,14 +255,18 @@ export interface PayoutRequest {
 }
 
 export type DealerPackageStatus =
+  | "PendingPayment"
   | "Active"
   | "PendingInspection"
   | "Expired"
   | "Cancelled";
 
 export type PackagePaymentStatus =
+  | "Pending"
   | "PendingInternalSettlement"
   | "Completed"
+  | "Failed"
+  | "Refunded"
   | "Waived";
 
 export type DealerPayoutStatus = "Unpaid" | "PayoutPending" | "Paid";
