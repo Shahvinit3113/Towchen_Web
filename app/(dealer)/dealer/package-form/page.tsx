@@ -138,13 +138,28 @@ export default function DealerPackageFormPage() {
     selectedSegment,
     currentStep === 5
   );
-  const plans: any[] = Array.isArray(plansData)
+  const rawPlans: any[] = Array.isArray(plansData)
     ? plansData
     : Array.isArray(plansData?.data)
       ? plansData.data
       : Array.isArray(plansData?.items)
         ? plansData.items
         : [];
+
+  const tierPrefixMap: Record<CarSegmentType, string> = {
+    Basic: "gold",
+    Standard: "platinum",
+    Premium: "diamond",
+  };
+
+  const plans = React.useMemo(() => {
+    const prefix = tierPrefixMap[selectedSegment];
+    if (!prefix) return rawPlans;
+    const filtered = rawPlans.filter((p) =>
+      String(p?.name ?? "").toLowerCase().includes(prefix)
+    );
+    return filtered.length > 0 ? filtered : rawPlans;
+  }, [rawPlans, selectedSegment]);
 
   // Auto-detect segment based on current vehicle make
   const detectedSegment = React.useMemo(() => {
@@ -830,25 +845,34 @@ export default function DealerPackageFormPage() {
                       error={errors.regNumber}
                     />
 
-                    <div>
-                      <Input
-                        label="Make *"
-                        placeholder="e.g. Maruti Suzuki, Mahindra, Hyundai"
+                    <div className="w-full space-y-1.5">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                        Make *
+                      </label>
+                      <select
+                        disabled={!isManualOverride}
+                        className={`flex h-12 sm:h-11 w-full rounded-xl border px-3.5 py-2 text-base sm:text-sm text-slate-700 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 ${
+                          errors.make ? "border-red-500" : "border-slate-200"
+                        } ${
+                          !isManualOverride ? "bg-slate-100/80 cursor-not-allowed font-medium select-none opacity-90" : "bg-white text-slate-900"
+                        }`}
                         value={formData.make}
-                        readOnly={!isManualOverride}
-                        list="predefined-car-makes"
                         onChange={(e) => {
                           setFormData({ ...formData, make: e.target.value });
                           if (errors.make) setErrors((prev) => ({ ...prev, make: "" }));
                         }}
-                        className={!isManualOverride ? "bg-slate-100/80 text-slate-700 cursor-not-allowed font-medium select-none border-slate-200 text-base sm:text-sm" : "text-base sm:text-sm"}
-                        error={errors.make}
-                      />
-                      <datalist id="predefined-car-makes">
+                      >
+                        <option value="">Select Make</option>
+                        {formData.make && !ALL_PREDEFINED_MAKES.includes(formData.make) && (
+                          <option value={formData.make}>{formData.make}</option>
+                        )}
                         {ALL_PREDEFINED_MAKES.map((m) => (
-                          <option key={m} value={m} />
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
                         ))}
-                      </datalist>
+                      </select>
+                      {errors.make && <p className="text-xs font-medium text-red-500">{errors.make}</p>}
                     </div>
 
                     <Input
