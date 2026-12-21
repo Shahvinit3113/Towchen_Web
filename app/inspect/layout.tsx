@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import React from "react";
+import "@/styles/swal.css";
 
 export const metadata: Metadata = {
   title: "Vehicle Inspection",
