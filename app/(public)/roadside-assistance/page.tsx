@@ -7,6 +7,10 @@ import {
 } from "@/config/seo";
 import { siteConfig } from "@/config/site";
 import { ALL_SERVICES } from "@/lib/constants/services";
+import {
+  fetchLiveServicesFromApi,
+  findLivePricingForServiceSlug,
+} from "@/lib/api/live-pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +23,10 @@ import {
   ShieldCheck,
   CheckCircle2,
   Wrench,
+  ArrowRight,
 } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = constructMetadata({
   title: "24/7 Roadside Assistance & Quick Breakdown Rescue",
@@ -35,9 +42,16 @@ const ROADSIDE_ICONS: Record<string, React.ReactNode> = {
   Key: <Key className="h-6 w-6" />,
 };
 
-export default function RoadsideAssistancePage() {
+export default async function RoadsideAssistancePage() {
   const roadsideServices = ALL_SERVICES.filter((s) => s.category === "roadside");
-  const serviceSchemas = roadsideServices.map((s) => generateServiceSchema(s));
+  const livePricing = await fetchLiveServicesFromApi();
+  const serviceSchemas = roadsideServices.map((s) => {
+    const live = findLivePricingForServiceSlug(livePricing, s.slug);
+    return generateServiceSchema({
+      ...s,
+      basePrice: live?.basePrice ?? null,
+    });
+  });
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "Home", url: "/" },
     { name: "Roadside Assistance", url: "/roadside-assistance" },
@@ -90,43 +104,69 @@ export default function RoadsideAssistancePage() {
       {/* Services Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-          {roadsideServices.map((srv) => (
-            <div
-              key={srv.id}
-              className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm hover:border-primary/30 transition-all space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-primary/5 text-primary flex items-center justify-center">
-                  {ROADSIDE_ICONS[srv.iconName] || <Wrench className="h-6 w-6" />}
-                </div>
-                <Badge variant="success" className="font-mono">
-                  Starting at ₹{srv.basePrice}
-                </Badge>
-              </div>
-
-              <h2 className="text-2xl font-bold text-slate-900">{srv.title}</h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {srv.fullDesc}
-              </p>
-
-              <div className="pt-4 border-t border-slate-100 space-y-2">
-                <p className="text-xs font-bold uppercase text-slate-400 tracking-wider">
-                  What is included:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {srv.features.map((feat, idx) => (
-                    <div
-                      key={idx}
-                      className="text-xs text-slate-700 flex items-center gap-1.5"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                      <span>{feat}</span>
+          {roadsideServices.map((srv) => {
+            const live = findLivePricingForServiceSlug(livePricing, srv.slug);
+            return (
+              <div
+                key={srv.id}
+                className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm hover:border-primary/30 transition-all space-y-4 flex flex-col justify-between"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/5 text-primary flex items-center justify-center">
+                      {ROADSIDE_ICONS[srv.iconName] || <Wrench className="h-6 w-6" />}
                     </div>
-                  ))}
+                    {live?.basePrice !== null && live?.basePrice !== undefined ? (
+                      <Badge variant="success" className="font-mono">
+                        ₹{live.basePrice}
+                        {live.baseDistance ? ` (up to ${live.baseDistance} km)` : ""}
+                      </Badge>
+                    ) : (
+                      <Badge variant="success">Live Upfront Quote</Badge>
+                    )}
+                  </div>
+
+                  <h2 className="text-2xl font-bold text-slate-900">{srv.title}</h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {srv.fullDesc}
+                  </p>
+
+                  <div className="pt-4 border-t border-slate-100 space-y-2">
+                    <p className="text-xs font-bold uppercase text-slate-600 tracking-wider">
+                      What is included:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {srv.features.map((feat, idx) => (
+                        <div
+                          key={idx}
+                          className="text-xs text-slate-700 flex items-center gap-1.5"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                          <span>{feat}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                  <Link
+                    href={`/services/${srv.slug}`}
+                    className="text-xs font-bold text-primary hover:text-secondary inline-flex items-center gap-1"
+                  >
+                    <span>Explore {srv.title}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
+                    href="/towing-cost"
+                    className="text-xs font-semibold text-slate-600 hover:text-primary"
+                  >
+                    View Live Rates
+                  </Link>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

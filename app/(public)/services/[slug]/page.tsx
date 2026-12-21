@@ -12,7 +12,13 @@ import { siteConfig } from "@/config/site";
 import { ALL_SERVICES } from "@/lib/constants/services";
 import { METRO_LOCATIONS } from "@/lib/constants/locations";
 import { FAQS } from "@/lib/constants/faq";
+import {
+  fetchLiveServicesFromApi,
+  findLivePricingForServiceSlug,
+} from "@/lib/api/live-pricing";
 import { Badge } from "@/components/ui/badge";
+
+export const dynamic = "force-dynamic";
 import { Button } from "@/components/ui/button";
 import {
   CheckCircle2,
@@ -43,13 +49,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   return constructMetadata({
-    title: `${service.title} | Starting at ₹${service.basePrice}`,
-    description: `${service.shortDesc} 24/7 dispatch across India with 15-minute average arrival, upfront pricing, and live GPS tracking.`,
+    title: `${service.title} | 24/7 Dispatch & Upfront Pricing`,
+    description: `${service.shortDesc} 24/7 dispatch across India with fixed-cap upfront pricing and live GPS tracking.`,
     keywords: [
       service.title,
       `${service.title} near me`,
+      `${service.title} cost`,
       `${service.title} India`,
       service.category === "towing" ? "24/7 towing service" : "roadside assistance",
+      "car towing near me",
       "emergency car breakdown",
       siteConfig.name,
     ],
@@ -65,12 +73,18 @@ export default async function ServiceDetailPage({ params }: Props) {
     notFound();
   }
 
+  const livePricing = await fetchLiveServicesFromApi();
+  const liveServiceRate = findLivePricingForServiceSlug(livePricing, service.slug);
+
   const relatedFaqs = FAQS.filter(
     (f) => f.category === service.category || f.category === "general" || f.category === "pricing"
   );
   const otherServices = ALL_SERVICES.filter((s) => s.slug !== service.slug).slice(0, 4);
 
-  const serviceSchema = generateServiceSchema(service);
+  const serviceSchema = generateServiceSchema({
+    ...service,
+    basePrice: liveServiceRate?.basePrice ?? null,
+  });
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "Home", url: "/" },
     { name: "Services", url: "/services" },
@@ -148,16 +162,45 @@ export default async function ServiceDetailPage({ params }: Props) {
                     <p className="text-xs text-slate-500">Upfront &amp; Verified Dispatch Specs</p>
                   </div>
                 </div>
-                <Badge variant="success" className="font-mono">
-                  From ₹{service.basePrice}
-                </Badge>
+                {liveServiceRate?.basePrice !== null && liveServiceRate?.basePrice !== undefined ? (
+                  <Badge variant="success" className="font-mono">
+                    ₹{liveServiceRate.basePrice}
+                    {liveServiceRate.baseDistance ? ` / ${liveServiceRate.baseDistance} km` : ""}
+                  </Badge>
+                ) : (
+                  <Badge variant="success">Live Quote</Badge>
+                )}
               </div>
 
               <dl className="space-y-3 text-sm">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <dt className="text-slate-500 font-medium">Starting Base Price</dt>
-                  <dd className="font-bold text-slate-900">₹{service.basePrice} INR</dd>
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 gap-2">
+                  <dt className="text-slate-500 font-medium">Fixed Base Fare</dt>
+                  <dd className="font-bold text-slate-900 text-right">
+                    {liveServiceRate?.basePrice !== null && liveServiceRate?.basePrice !== undefined ? (
+                      <>
+                        ₹{liveServiceRate.basePrice} INR
+                        {liveServiceRate.baseDistance
+                          ? ` (up to ${liveServiceRate.baseDistance} km)`
+                          : ""}
+                      </>
+                    ) : (
+                      <Link href="/towing-cost" className="text-primary hover:underline">
+                        Check Live API Rate
+                      </Link>
+                    )}
+                  </dd>
                 </div>
+                {liveServiceRate?.extraDistancePrice !== null &&
+                  liveServiceRate?.extraDistancePrice !== undefined &&
+                  liveServiceRate?.baseDistance !== null &&
+                  liveServiceRate?.baseDistance !== undefined && (
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 gap-2">
+                      <dt className="text-slate-500 font-medium">After Distance Cap</dt>
+                      <dd className="font-bold text-slate-900 text-right">
+                        ₹{liveServiceRate.extraDistancePrice}/km beyond {liveServiceRate.baseDistance} km
+                      </dd>
+                    </div>
+                  )}
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <dt className="text-slate-500 font-medium">Average Arrival ETA</dt>
                   <dd className="font-bold text-slate-900 flex items-center gap-1.5">
@@ -253,28 +296,43 @@ export default async function ServiceDetailPage({ params }: Props) {
 
         {/* Related Services */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-          <h2 className="text-2xl font-bold text-slate-900">
-            Other Emergency &amp; Recovery Services
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-slate-900">
+              Other Emergency &amp; Recovery Services
+            </h2>
+            <Link
+              href="/towing-cost"
+              className="text-sm font-bold text-primary hover:underline"
+            >
+              View Towing Cost Guide →
+            </Link>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {otherServices.map((item) => (
-              <Link
-                key={item.slug}
-                href={`/services/${item.slug}`}
-                className="rounded-2xl border border-slate-200 bg-white p-5 hover:border-primary/40 transition-all space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <Badge variant="secondary" className="capitalize text-[10px]">
-                    {item.category}
-                  </Badge>
-                  <span className="text-xs font-mono font-bold text-primary">
-                    ₹{item.basePrice}+
-                  </span>
-                </div>
-                <h3 className="font-bold text-slate-900 text-sm">{item.title}</h3>
-                <p className="text-xs text-slate-600 line-clamp-2">{item.shortDesc}</p>
-              </Link>
-            ))}
+            {otherServices.map((item) => {
+              const otherLive = findLivePricingForServiceSlug(livePricing, item.slug);
+              return (
+                <Link
+                  key={item.slug}
+                  href={`/services/${item.slug}`}
+                  className="rounded-2xl border border-slate-200 bg-white p-5 hover:border-primary/40 transition-all space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <Badge variant="secondary" className="capitalize text-[10px]">
+                      {item.category}
+                    </Badge>
+                    {otherLive?.basePrice !== null && otherLive?.basePrice !== undefined ? (
+                      <span className="text-xs font-mono font-bold text-primary">
+                        ₹{otherLive.basePrice}+
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold text-primary">Live Rate</span>
+                    )}
+                  </div>
+                  <h3 className="font-bold text-slate-900 text-sm">{item.title}</h3>
+                  <p className="text-xs text-slate-600 line-clamp-2">{item.shortDesc}</p>
+                </Link>
+              );
+            })}
           </div>
         </section>
       </div>

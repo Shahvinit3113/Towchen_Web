@@ -16,9 +16,9 @@ export function PublicHeader() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 15);
+      const next = window.scrollY > 15;
+      setIsScrolled((prev) => (prev === next ? prev : next));
     };
-    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -27,6 +27,7 @@ export function PublicHeader() {
     { title: "Towing", href: "/towing" },
     { title: "Roadside", href: "/roadside-assistance" },
     { title: "Services", href: "/services" },
+    { title: "Pricing", href: "/towing-cost" },
     { title: "Locations", href: "/locations" },
     { title: "FAQ", href: "/faq" },
     { title: "About", href: "/about" },
@@ -99,9 +100,11 @@ export function PublicHeader() {
             {/* Mobile / Tablet Right Controls: Hamburger */}
             <div className="flex lg:hidden items-center">
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 -mr-1 rounded-lg text-white hover:bg-white/15 transition-colors"
                 aria-label="Toggle mobile menu"
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
               </button>

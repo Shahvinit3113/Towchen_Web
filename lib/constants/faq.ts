@@ -15,9 +15,15 @@ export const FAQS: FaqItem[] = [
   },
   {
     category: "pricing",
-    question: "How is the towing estimate calculated? Are there hidden fees?",
+    question: "How much does a tow truck cost? How is the distance cap calculated?",
     answer:
-      "We operate with upfront transparent pricing. Your instant estimate includes the base hookup fare, distance per kilometer, vehicle category surcharge (if luxury or heavy), and applicable taxes. The price you see on the screen before confirming is what you pay.",
+      "NextTow uses upfront transparent pricing. Every towing and roadside service includes a fixed base fare that covers up to the service's included distance cap (in kilometers). Only distance traveled beyond that included km cap is billed at the per-kilometer rate, plus applicable GST. You see the exact live estimate on screen before confirming.",
+  },
+  {
+    category: "towing",
+    question: "Do you provide 24-hour car towing and heavy-duty towing?",
+    answer:
+      "Yes. Our tow truck service operates 24/7/365 across all covered metropolitan hubs and highways—from compact car wheel-lift towing and zero-degree flatbeds to 12-ton and 25+ ton heavy-duty hydra recovery rigs.",
   },
   {
     category: "roadside",

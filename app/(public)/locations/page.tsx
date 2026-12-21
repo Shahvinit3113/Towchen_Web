@@ -51,13 +51,13 @@ export default function LocationsPage() {
 
               <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs">
                 <div>
-                  <span className="text-slate-400 block font-medium">Fleet Units</span>
+                  <span className="text-slate-600 block font-medium">Fleet Units</span>
                   <strong className="text-slate-900 font-extrabold">
                     {loc.fleetCount} Active Trucks
                   </strong>
                 </div>
                 <div>
-                  <span className="text-slate-400 block font-medium">Live Operators</span>
+                  <span className="text-slate-600 block font-medium">Live Operators</span>
                   <strong className="text-emerald-700 font-extrabold">
                     {loc.activeDrivers} On-Shift
                   </strong>
@@ -65,7 +65,7 @@ export default function LocationsPage() {
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-bold uppercase text-slate-400 tracking-wider">
+                <p className="text-xs font-bold uppercase text-slate-600 tracking-wider">
                   Major Expressways Covered:
                 </p>
                 <div className="flex flex-wrap gap-1.5">

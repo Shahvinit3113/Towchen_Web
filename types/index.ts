@@ -133,7 +133,7 @@ export interface ServiceItem {
   shortDesc: string;
   fullDesc: string;
   iconName: string;
-  basePrice: number;
+  basePrice?: number;
   category: "towing" | "roadside";
   features: string[];
 }
@@ -147,6 +147,10 @@ export interface LocationHub {
   activeDrivers: number;
   coverageAreas: string[];
   helpline: string;
+  geo?: {
+    latitude: number;
+    longitude: number;
+  };
 }
 
 export interface FaqItem {

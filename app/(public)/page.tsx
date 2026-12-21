@@ -7,6 +7,7 @@ import {
   generateWebSiteSchema,
 } from "@/config/seo";
 import { siteConfig } from "@/config/site";
+import { METRO_LOCATIONS } from "@/lib/constants/locations";
 import { EstimateWidget } from "@/components/estimate/estimate-widget";
 import {
   Truck,
@@ -170,10 +171,9 @@ export default function HomePage() {
               {/* Status Pill Badge */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-[11px] sm:text-xs font-semibold">
                 <span className="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-emerald-500" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-emerald-400" />
                 </span>
-                <span className="text-slate-200">
+                <span className="text-slate-100">
                   Available 24/7 — <strong className="text-white">Avg. 20 Min Arrival</strong>
                 </span>
               </div>
@@ -349,7 +349,7 @@ export default function HomePage() {
 
             {/* Step 3 */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 shadow-xs space-y-3 sm:space-y-4 text-center">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-emerald-50 text-emerald-600 font-black text-base sm:text-lg flex items-center justify-center mx-auto shadow-xs">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-emerald-50 text-emerald-700 font-black text-base sm:text-lg flex items-center justify-center mx-auto shadow-xs">
                 03
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-slate-900">Repaired or Towed</h3>
@@ -474,27 +474,52 @@ export default function HomePage() {
 
       {/* 7. COVERAGE MAP CALLOUT */}
       <section className="py-10 sm:py-16 bg-white border-t border-slate-200" id="coverage">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-[#f4f7fe] border border-slate-200">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <MapPin className="h-4 w-4" />
                 <span>Extensive Coverage Area</span>
               </div>
-              <h3 className="text-lg sm:text-2xl font-black text-slate-900">
+              <h2 className="text-lg sm:text-2xl font-black text-slate-900">
                 Operating Across All Major Metropolitan Corridors
-              </h3>
+              </h2>
               <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
                 Stationed at key highway junctions and city intersections for rapid arrival.
               </p>
             </div>
-            <Link
-              href="/locations"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3.5 text-sm shrink-0 transition-all active:scale-95"
-            >
-              <span>Explore Coverage Zones</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+              <Link
+                href="/towing-cost"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold px-6 py-3.5 text-sm transition-all active:scale-95"
+              >
+                <span>View Towing Cost</span>
+              </Link>
+              <Link
+                href="/locations"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3.5 text-sm transition-all active:scale-95"
+              >
+                <span>Explore Coverage Zones</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {METRO_LOCATIONS.map((hub) => (
+              <Link
+                key={hub.slug}
+                href={`/locations/${hub.slug}`}
+                className="rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-primary/40 p-3.5 transition-all"
+              >
+                <span className="text-sm font-bold text-slate-900 block truncate">
+                  Towing in {hub.city}
+                </span>
+                <span className="text-xs text-slate-600">
+                  ~{hub.responseTimeMinutes} min ETA • {hub.fleetCount}+ units
+                </span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
