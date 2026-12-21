@@ -31,9 +31,9 @@ export function PublicFooter() {
               </p>
               <a
                 href={`tel:${siteConfig.emergencyPhoneRaw}`}
-                className="text-xl font-black text-white hover:text-primary transition-colors flex items-center gap-2 mt-1"
+                className="text-xl font-black text-white hover:text-blue-300 transition-colors flex items-center gap-2 mt-1"
               >
-                <Phone className="h-5 w-5 text-primary" />
+                <Phone className="h-5 w-5 text-blue-400" />
                 <span>{siteConfig.emergencyPhone}</span>
               </a>
             </div>
@@ -41,7 +41,7 @@ export function PublicFooter() {
             <div className="pt-2">
               <Link
                 href="/dealer/login"
-                className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:text-white transition-colors px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/20"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-blue-300 hover:text-white transition-colors px-3 py-1.5 rounded-lg bg-blue-500/15 border border-blue-400/30"
               >
                 <ShieldCheck className="h-4 w-4" />
                 <span>Dealer Partner Portal Login →</span>
@@ -58,6 +58,16 @@ export function PublicFooter() {
               <li>
                 <Link href="/services/flatbed-towing" className="hover:text-white transition-colors">
                   Flatbed Towing
+                </Link>
+              </li>
+              <li>
+                <Link href="/services/heavy-duty-towing" className="hover:text-white transition-colors">
+                  Heavy-Duty Towing
+                </Link>
+              </li>
+              <li>
+                <Link href="/towing-cost" className="hover:text-white transition-colors">
+                  Towing Cost &amp; Pricing
                 </Link>
               </li>
               <li>
@@ -107,6 +117,11 @@ export function PublicFooter() {
               <li>
                 <Link href="/locations" className="hover:text-white transition-colors">
                   Coverage Map
+                </Link>
+              </li>
+              <li>
+                <Link href="/towing-cost" className="hover:text-white transition-colors">
+                  Towing Cost Guide
                 </Link>
               </li>
               <li>

@@ -3,11 +3,16 @@ import { siteConfig } from "@/config/site";
 import { ALL_SERVICES } from "@/lib/constants/services";
 import { METRO_LOCATIONS } from "@/lib/constants/locations";
 import { FAQS } from "@/lib/constants/faq";
+import {
+  fetchLiveServicesFromApi,
+  findLivePricingForServiceSlug,
+} from "@/lib/api/live-pricing";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const baseUrl = siteConfig.url;
+  const livePricing = await fetchLiveServicesFromApi();
 
   const sections: string[] = [
     `# ${siteConfig.name} — Complete AI & Search Knowledge Base`,
@@ -21,17 +26,35 @@ export async function GET() {
     `- Dealer Support Email: ${siteConfig.dealerSupportEmail}`,
     `- Operating Hours: ${siteConfig.operatingHours}`,
     `- Headquarters: ${siteConfig.headquarters.address}, ${siteConfig.headquarters.city}, ${siteConfig.headquarters.state} ${siteConfig.headquarters.postalCode}, ${siteConfig.headquarters.country}`,
+    `- Cost Guide URL: ${baseUrl}/towing-cost`,
     "",
-    "## Detailed Services & Starting Prices (INR)",
-    ...ALL_SERVICES.flatMap((s) => [
-      `### ${s.title}`,
-      `- URL: ${baseUrl}/services/${s.slug}`,
-      `- Category: ${s.category}`,
-      `- Starting Base Price: ₹${s.basePrice} INR`,
-      `- Summary: ${s.fullDesc}`,
-      `- Key Features: ${s.features.join("; ")}`,
-      "",
-    ]),
+    "## Detailed Services",
+    ...ALL_SERVICES.flatMap((s) => {
+      const live = findLivePricingForServiceSlug(livePricing, s.slug);
+      const pricingLines: string[] = [];
+      if (live?.basePrice !== null && live?.basePrice !== undefined) {
+        pricingLines.push(
+          `- Live API Fixed Base Fare: ₹${live.basePrice} INR${live.baseDistance ? ` (covers up to ${live.baseDistance} km)` : ""}`
+        );
+        if (live.extraDistancePrice !== null && live.baseDistance !== null) {
+          pricingLines.push(
+            `- Extra Distance Rate: ₹${live.extraDistancePrice}/km beyond ${live.baseDistance} km`
+          );
+        }
+      } else {
+        pricingLines.push(`- Pricing: Live quote via ${baseUrl}/towing-cost`);
+      }
+
+      return [
+        `### ${s.title}`,
+        `- URL: ${baseUrl}/services/${s.slug}`,
+        `- Category: ${s.category}`,
+        ...pricingLines,
+        `- Summary: ${s.fullDesc}`,
+        `- Key Features: ${s.features.join("; ")}`,
+        "",
+      ];
+    }),
     "## City Coverage & Average Dispatch Times",
     ...METRO_LOCATIONS.flatMap((loc) => [
       `### ${loc.city} (${loc.state})`,

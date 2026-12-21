@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   compress: true,
   devIndicators: false,
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
+  },
   images: {
     formats: ["image/avif", "image/webp"],
   },
