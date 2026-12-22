@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import React from "react";
+import "@/styles/swal.css";
 import { DealerShell } from "@/components/layout/dealer-shell";
+import { ReactQueryProvider } from "@/components/providers/query-provider";
 
 export const metadata: Metadata = {
   title: "Dealer Partner Portal",
@@ -20,5 +22,9 @@ export default function DealerLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <DealerShell>{children}</DealerShell>;
+  return (
+    <ReactQueryProvider>
+      <DealerShell>{children}</DealerShell>
+    </ReactQueryProvider>
+  );
 }

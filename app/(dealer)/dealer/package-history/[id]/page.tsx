@@ -15,6 +15,8 @@ import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { packagesApi } from "@/lib/api/packages";
+import { paymentsApi } from "@/lib/api/payments";
+import { openRazorpayCheckout, RazorpayCheckoutError } from "@/lib/razorpay";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -482,11 +484,16 @@ export default function DealerPackageDetailPage() {
     String(order.status || "").toLowerCase() === "expired" ||
     (Boolean(order.expiry_date) && new Date(order.expiry_date).getTime() < Date.now());
 
+  const isPendingPayment =
+    String(order.status || "").toLowerCase() === "pendingpayment" ||
+    String(order.status || "").toLowerCase() === "pending_payment";
+
   const isPendingInspection =
     String(order.status || "").toLowerCase() === "pendinginspection" ||
     String(order.status || "").toLowerCase() === "pending_inspection";
   const isActive =
     !isExpired &&
+    !isPendingPayment &&
     !isPendingInspection &&
     (String(order.status || "").toLowerCase() === "active" ||
       String(order.status || "").toLowerCase() === "success" ||
@@ -543,14 +550,39 @@ export default function DealerPackageDetailPage() {
             <span>Refresh</span>
           </button>
 
-          <Button
-            onClick={handleDownload}
-            disabled={downloading}
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 sm:py-2 shadow-sm"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>{downloading ? "Opening..." : "Download Certificate"}</span>
-          </Button>
+          {isPendingPayment ? (
+            <Button
+              onClick={async () => {
+                try {
+                  const retryRes = await packagesApi.retryDealerPackagePayment(order.id);
+                  if (retryRes?.razorpay?.orderId) {
+                    const rzpSuccess = await openRazorpayCheckout(retryRes.razorpay);
+                    await paymentsApi.verifyRazorpayPayment(rzpSuccess);
+                    showToast("success", "Payment completed! Package updated.");
+                    await loadOrderDetail();
+                  }
+                } catch (err: unknown) {
+                  if (err instanceof RazorpayCheckoutError && err.code === "DISMISSED") {
+                    showToast("info", err.message);
+                  } else {
+                    showToast("error", (err as Error).message || "Payment failed.");
+                  }
+                }
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 sm:py-2 shadow-sm bg-orange-600 hover:bg-orange-700 text-white"
+            >
+              <span>Complete Payment</span>
+            </Button>
+          ) : (
+            <Button
+              onClick={handleDownload}
+              disabled={downloading}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 sm:py-2 shadow-sm"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{downloading ? "Opening..." : "Download Certificate"}</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -587,7 +619,13 @@ export default function DealerPackageDetailPage() {
                     }`}
                 />
                 <span>
-                  {isExpired ? "Expired" : isPendingInspection ? "Pending Inspection" : (order.status || "Active")}
+                  {isExpired
+                    ? "Expired"
+                    : isPendingPayment
+                      ? "Pending Payment"
+                      : isPendingInspection
+                        ? "Pending Inspection"
+                        : (order.status || "Active")}
                 </span>
               </span>
 

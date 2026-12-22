@@ -7,6 +7,10 @@ import {
 } from "@/config/seo";
 import { siteConfig } from "@/config/site";
 import { ALL_SERVICES } from "@/lib/constants/services";
+import {
+  fetchLiveServicesFromApi,
+  findLivePricingForServiceSlug,
+} from "@/lib/api/live-pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,18 +21,38 @@ import {
   Clock,
   PhoneCall,
   ShieldAlert,
+  ArrowRight,
 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = constructMetadata({
-  title: "Flatbed & Heavy Towing Services | 24/7 Rapid Recovery",
+  title: "24/7 Towing Company | Car, Flatbed & Heavy Duty Tow Truck Service",
   description:
-    "Hydraulic flatbed towing, zero-ground contact AWD recovery, EV rescue, and expressway accident containment. Insured up to ₹50 Lakhs.",
+    "Reliable 24-hour towing company for car towing, hydraulic flatbed transport, wheel-lift basement extraction, and heavy-duty recovery with upfront pricing.",
+  keywords: [
+    "towing near me",
+    "tow company",
+    "towing company near me",
+    "car towing near me",
+    "tow truck service near me",
+    "24 hour towing near me",
+    "heavy duty towing near me",
+    "flatbed towing near me",
+  ],
   canonicalUrlRelative: "/towing",
 });
 
-export default function TowingPage() {
+export default async function TowingPage() {
   const towingServices = ALL_SERVICES.filter((s) => s.category === "towing");
-  const serviceSchemas = towingServices.map((s) => generateServiceSchema(s));
+  const livePricing = await fetchLiveServicesFromApi();
+  const serviceSchemas = towingServices.map((s) => {
+    const live = findLivePricingForServiceSlug(livePricing, s.slug);
+    return generateServiceSchema({
+      ...s,
+      basePrice: live?.basePrice ?? null,
+    });
+  });
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "Home", url: "/" },
     { name: "Towing Services", url: "/towing" },
@@ -53,12 +77,12 @@ export default function TowingPage() {
         <div className="max-w-3xl space-y-3 sm:space-y-4">
           <Badge variant="primary">24/7 Heavy & Flatbed Fleet</Badge>
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-            Commercial & Passenger Vehicle Towing Services
+            24/7 Car Towing, Flatbed &amp; Heavy-Duty Tow Truck Service
           </h1>
           <p className="text-slate-600 text-sm sm:text-base md:text-lg leading-relaxed">
-            From low-clearance basement extraction to high-speed expressway
-            rollovers, NextTow deploys hydraulic tilt flatbeds, wheel-lift booms,
-            and heavy winches certified for all major automobile brands.
+            From tight basement car extraction to heavy-duty highway recovery,
+            NextTow is a 24-hour towing company dispatching hydraulic flatbeds,
+            wheel-lifts, and heavy winches with transparent distance-cap pricing.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <a
@@ -69,10 +93,10 @@ export default function TowingPage() {
               <span>Call Hotline: {siteConfig.emergencyPhone}</span>
             </a>
             <Link
-              href="/contact"
+              href="/towing-cost"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold px-6 py-3.5 text-sm transition-all active:scale-95"
             >
-              Request Emergency Tow
+              Check Towing Cost
             </Link>
           </div>
         </div>
@@ -81,43 +105,69 @@ export default function TowingPage() {
       {/* Towing Services Deep-Dive */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-          {towingServices.map((srv) => (
-            <div
-              key={srv.id}
-              className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm hover:border-primary/30 transition-all space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-primary/5 text-primary flex items-center justify-center">
-                  <Truck className="h-6 w-6" />
-                </div>
-                <Badge variant="secondary" className="font-mono">
-                  Base fare ₹{srv.basePrice}
-                </Badge>
-              </div>
-
-              <h2 className="text-2xl font-bold text-slate-900">{srv.title}</h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {srv.fullDesc}
-              </p>
-
-              <div className="pt-4 border-t border-slate-100 space-y-2">
-                <p className="text-xs font-bold uppercase text-slate-400 tracking-wider">
-                  Key Specifications:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {srv.features.map((feat, idx) => (
-                    <div
-                      key={idx}
-                      className="text-xs text-slate-700 flex items-center gap-1.5"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                      <span>{feat}</span>
+          {towingServices.map((srv) => {
+            const live = findLivePricingForServiceSlug(livePricing, srv.slug);
+            return (
+              <div
+                key={srv.id}
+                className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm hover:border-primary/30 transition-all space-y-4 flex flex-col justify-between"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/5 text-primary flex items-center justify-center">
+                      <Truck className="h-6 w-6" />
                     </div>
-                  ))}
+                    {live?.basePrice !== null && live?.basePrice !== undefined ? (
+                      <Badge variant="secondary" className="font-mono">
+                        ₹{live.basePrice}
+                        {live.baseDistance ? ` (up to ${live.baseDistance} km)` : ""}
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary">Upfront Live Quote</Badge>
+                    )}
+                  </div>
+
+                  <h2 className="text-2xl font-bold text-slate-900">{srv.title}</h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {srv.fullDesc}
+                  </p>
+
+                  <div className="pt-4 border-t border-slate-100 space-y-2">
+                    <p className="text-xs font-bold uppercase text-slate-600 tracking-wider">
+                      Key Specifications:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {srv.features.map((feat, idx) => (
+                        <div
+                          key={idx}
+                          className="text-xs text-slate-700 flex items-center gap-1.5"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                          <span>{feat}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                  <Link
+                    href={`/services/${srv.slug}`}
+                    className="text-xs font-bold text-primary hover:text-secondary inline-flex items-center gap-1"
+                  >
+                    <span>Explore {srv.title}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
+                    href="/towing-cost"
+                    className="text-xs font-semibold text-slate-600 hover:text-primary"
+                  >
+                    View Cost Guide
+                  </Link>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

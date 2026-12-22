@@ -3,7 +3,9 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { packagesApi } from "@/lib/api/packages";
+import { paymentsApi } from "@/lib/api/payments";
 import { vehiclesApi } from "@/lib/api/vehicles";
+import { openRazorpayCheckout, RazorpayCheckoutError } from "@/lib/razorpay";
 import { useDealerMeQuery, useDealerPlansQuery } from "@/lib/hooks/use-dealer-queries";
 import { formatCurrency, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -136,13 +138,28 @@ export default function DealerPackageFormPage() {
     selectedSegment,
     currentStep === 5
   );
-  const plans: any[] = Array.isArray(plansData)
+  const rawPlans: any[] = Array.isArray(plansData)
     ? plansData
     : Array.isArray(plansData?.data)
       ? plansData.data
       : Array.isArray(plansData?.items)
         ? plansData.items
         : [];
+
+  const tierPrefixMap: Record<CarSegmentType, string> = {
+    Basic: "gold",
+    Standard: "platinum",
+    Premium: "diamond",
+  };
+
+  const plans = React.useMemo(() => {
+    const prefix = tierPrefixMap[selectedSegment];
+    if (!prefix) return rawPlans;
+    const filtered = rawPlans.filter((p) =>
+      String(p?.name ?? "").toLowerCase().includes(prefix)
+    );
+    return filtered.length > 0 ? filtered : rawPlans;
+  }, [rawPlans, selectedSegment]);
 
   // Auto-detect segment based on current vehicle make
   const detectedSegment = React.useMemo(() => {
@@ -158,6 +175,7 @@ export default function DealerPackageFormPage() {
 
   // Submission State
   const [isProcessing, setIsProcessing] = useState(false);
+  const [pendingOrderId, setPendingOrderId] = useState<number | null>(null);
 
   // Restore draft form state on mount (prevents accidental reset if mobile browser reloads)
   useEffect(() => {
@@ -528,20 +546,35 @@ export default function DealerPackageFormPage() {
     setIsProcessing(true);
     try {
       const hasInspectionImages = MANDATORY_INSPECTION_KEYS.every((k) => Boolean(files[k]));
-      const payload = {
-        customerData: { ...formData },
-        vehicleData: { ...formData, odometerReading: Number(formData.odometerReading), carSegment: selectedSegment },
-        packageData: {
-          planId: selectedPlan.id,
-          startDate: new Date().toISOString().split("T")[0],
-        },
-        files: files,
-        geoData: geoData || undefined,
-        uploaded_by_dealer: hasInspectionImages,
-      };
+      const orderResponse = pendingOrderId
+        ? await packagesApi.retryDealerPackagePayment(pendingOrderId)
+        : await packagesApi.submitDealerPackageOrder({
+            customerData: { ...formData },
+            vehicleData: {
+              ...formData,
+              odometerReading: Number(formData.odometerReading),
+              carSegment: selectedSegment,
+            },
+            packageData: {
+              planId: selectedPlan.id,
+              startDate: new Date().toISOString().split("T")[0],
+            },
+            files: files,
+            geoData: geoData || undefined,
+            uploaded_by_dealer: hasInspectionImages,
+          });
 
-      const purchase = await packagesApi.submitDealerPackageOrder(payload);
+      if (orderResponse?.id) {
+        setPendingOrderId(orderResponse.id);
+      }
 
+      let purchase = orderResponse;
+      if (orderResponse?.razorpay?.orderId) {
+        const rzpSuccess = await openRazorpayCheckout(orderResponse.razorpay);
+        purchase = await paymentsApi.verifyRazorpayPayment(rzpSuccess);
+      }
+
+      setPendingOrderId(null);
       try {
         sessionStorage.removeItem(DRAFT_STORAGE_KEY);
       } catch {
@@ -566,9 +599,13 @@ export default function DealerPackageFormPage() {
         }
       }
     } catch (err: unknown) {
-      const errorMsg = (err as Error).message || "Failed to process package purchase.";
-      showToast("error", errorMsg);
-      showOrderErrorModal(errorMsg);
+      if (err instanceof RazorpayCheckoutError && err.code === "DISMISSED") {
+        showToast("info", err.message);
+      } else {
+        const errorMsg = (err as Error).message || "Failed to process package payment.";
+        showToast("error", errorMsg);
+        showOrderErrorModal(errorMsg);
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -808,25 +845,34 @@ export default function DealerPackageFormPage() {
                       error={errors.regNumber}
                     />
 
-                    <div>
-                      <Input
-                        label="Make *"
-                        placeholder="e.g. Maruti Suzuki, Mahindra, Hyundai"
+                    <div className="w-full space-y-1.5">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                        Make *
+                      </label>
+                      <select
+                        disabled={!isManualOverride}
+                        className={`flex h-12 sm:h-11 w-full rounded-xl border px-3.5 py-2 text-base sm:text-sm text-slate-700 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 ${
+                          errors.make ? "border-red-500" : "border-slate-200"
+                        } ${
+                          !isManualOverride ? "bg-slate-100/80 cursor-not-allowed font-medium select-none opacity-90" : "bg-white text-slate-900"
+                        }`}
                         value={formData.make}
-                        readOnly={!isManualOverride}
-                        list="predefined-car-makes"
                         onChange={(e) => {
                           setFormData({ ...formData, make: e.target.value });
                           if (errors.make) setErrors((prev) => ({ ...prev, make: "" }));
                         }}
-                        className={!isManualOverride ? "bg-slate-100/80 text-slate-700 cursor-not-allowed font-medium select-none border-slate-200 text-base sm:text-sm" : "text-base sm:text-sm"}
-                        error={errors.make}
-                      />
-                      <datalist id="predefined-car-makes">
+                      >
+                        <option value="">Select Make</option>
+                        {formData.make && !ALL_PREDEFINED_MAKES.includes(formData.make) && (
+                          <option value={formData.make}>{formData.make}</option>
+                        )}
                         {ALL_PREDEFINED_MAKES.map((m) => (
-                          <option key={m} value={m} />
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
                         ))}
-                      </datalist>
+                      </select>
+                      {errors.make && <p className="text-xs font-medium text-red-500">{errors.make}</p>}
                     </div>
 
                     <Input
@@ -1490,6 +1536,7 @@ export default function DealerPackageFormPage() {
                 variant="outline"
                 className="font-bold w-full sm:w-36 border-slate-200 hover:bg-slate-50 h-12 sm:h-11 cursor-pointer text-sm"
                 onClick={() => {
+                  setPendingOrderId(null);
                   setCurrentStep((prev) => prev - 1);
                   setErrors({});
                 }}
@@ -1525,7 +1572,8 @@ export default function DealerPackageFormPage() {
                 </>
               ) : (
                 <>
-                  Confirm & Activate <CheckCircle2 className="h-4 w-4 ml-1.5" />
+                  {pendingOrderId ? "Retry Payment" : "Proceed to Pay & Activate"}{" "}
+                  <CheckCircle2 className="h-4 w-4 ml-1.5" />
                 </>
               )}
             </Button>

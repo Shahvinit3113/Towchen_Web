@@ -26,28 +26,43 @@ export function constructMetadata({
     "puncture repair",
     "car breakdown assistance",
   ],
-  canonicalUrlRelative = "",
+  canonicalUrlRelative = "/",
   ogImage = siteConfig.ogImage,
   noIndex = false,
 }: MetadataProps = {}): Metadata {
-  const fullTitle = title
-    ? `${title} | ${siteConfig.name} 24/7 Roadside Network`
-    : `${siteConfig.name} - 24/7 On-Demand Towing & Roadside Assistance`;
+  const defaultTitle = `${siteConfig.name} | 24/7 Towing & Roadside Assistance`;
+  const resolvedTitle = title
+    ? title.includes(siteConfig.name)
+      ? title
+      : `${title} | ${siteConfig.name}`
+    : defaultTitle;
 
-  const canonicalUrl = `${siteConfig.url}${canonicalUrlRelative}`;
+  const nextTitle: Metadata["title"] = title
+    ? title.includes(siteConfig.name)
+      ? { absolute: title }
+      : title
+    : {
+        default: defaultTitle,
+        template: `%s | ${siteConfig.name}`,
+      };
+
+  const normalizedPath =
+    canonicalUrlRelative === "/" ? "" : canonicalUrlRelative;
+  const canonicalUrl = `${siteConfig.url}${normalizedPath}`;
 
   return {
-    title: fullTitle,
+    title: nextTitle,
     description,
+    applicationName: siteConfig.name,
     keywords,
     authors: [{ name: siteConfig.name, url: siteConfig.url }],
     creator: siteConfig.name,
     metadataBase: new URL(siteConfig.url),
     alternates: {
-      canonical: canonicalUrl,
+      canonical: canonicalUrlRelative || "/",
     },
     openGraph: {
-      title: fullTitle,
+      title: resolvedTitle,
       description,
       url: canonicalUrl,
       siteName: siteConfig.name,
@@ -56,7 +71,7 @@ export function constructMetadata({
           url: ogImage,
           width: 1200,
           height: 630,
-          alt: fullTitle,
+          alt: resolvedTitle,
         },
       ],
       locale: "en_IN",
@@ -64,7 +79,7 @@ export function constructMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: fullTitle,
+      title: resolvedTitle,
       description,
       images: [ogImage],
       creator: "@nexttow",
@@ -190,13 +205,28 @@ export function generateCityServiceSchema(hub: LocationHub) {
     "@type": "EmergencyService",
     "@id": `${siteConfig.url}/locations/${hub.slug}#localbusiness`,
     name: `${siteConfig.name} ${hub.city}`,
-    description: `24/7 towing and roadside assistance in ${hub.city} (${hub.state}). Average ${hub.responseTimeMinutes}-minute arrival with ${hub.fleetCount}+ stationed vehicles.`,
+    description: `24/7 car towing, flatbed tow truck service, and roadside assistance in ${hub.city} (${hub.state}). Average ${hub.responseTimeMinutes}-minute arrival with ${hub.fleetCount}+ stationed vehicles.`,
     url: `${siteConfig.url}/locations/${hub.slug}`,
     telephone: siteConfig.emergencyPhoneRaw,
     priceRange: "₹₹",
     parentOrganization: {
       "@id": `${siteConfig.url}/#organization`,
     },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: hub.city,
+      addressRegion: hub.state,
+      addressCountry: "IN",
+    },
+    ...(hub.geo
+      ? {
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: hub.geo.latitude,
+            longitude: hub.geo.longitude,
+          },
+        }
+      : {}),
     areaServed: [
       {
         "@type": "City",
@@ -207,6 +237,16 @@ export function generateCityServiceSchema(hub: LocationHub) {
         name: area,
       })),
     ],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: `Towing & Roadside Services in ${hub.city}`,
+      itemListElement: [
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Flatbed Towing Service" } },
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Wheel-Lift Car Towing" } },
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Heavy-Duty Towing & Recovery" } },
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "24/7 Roadside Assistance" } },
+      ],
+    },
     openingHoursSpecification: [
       {
         "@type": "OpeningHoursSpecification",
@@ -246,7 +286,7 @@ export function generateFaqSchema(
 export function generateServiceSchema(service: {
   title: string;
   fullDesc: string;
-  basePrice: number;
+  basePrice?: number | null;
   slug?: string;
 }) {
   return {
@@ -268,12 +308,16 @@ export function generateServiceSchema(service: {
       "@type": "City",
       name: loc.city,
     })),
-    offers: {
-      "@type": "Offer",
-      price: service.basePrice,
-      priceCurrency: "INR",
-      availability: "https://schema.org/InStock",
-    },
+    ...(typeof service.basePrice === "number" && service.basePrice > 0
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: service.basePrice,
+            priceCurrency: "INR",
+            availability: "https://schema.org/InStock",
+          },
+        }
+      : {}),
   };
 }
 

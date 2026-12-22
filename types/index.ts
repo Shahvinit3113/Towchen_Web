@@ -133,7 +133,7 @@ export interface ServiceItem {
   shortDesc: string;
   fullDesc: string;
   iconName: string;
-  basePrice: number;
+  basePrice?: number;
   category: "towing" | "roadside";
   features: string[];
 }
@@ -147,6 +147,10 @@ export interface LocationHub {
   activeDrivers: number;
   coverageAreas: string[];
   helpline: string;
+  geo?: {
+    latitude: number;
+    longitude: number;
+  };
 }
 
 export interface FaqItem {
@@ -255,14 +259,18 @@ export interface PayoutRequest {
 }
 
 export type DealerPackageStatus =
+  | "PendingPayment"
   | "Active"
   | "PendingInspection"
   | "Expired"
   | "Cancelled";
 
 export type PackagePaymentStatus =
+  | "Pending"
   | "PendingInternalSettlement"
   | "Completed"
+  | "Failed"
+  | "Refunded"
   | "Waived";
 
 export type DealerPayoutStatus = "Unpaid" | "PayoutPending" | "Paid";

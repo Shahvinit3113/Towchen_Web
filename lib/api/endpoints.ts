@@ -35,6 +35,8 @@ export const API_ENDPOINTS = {
     dealerPackageOrder: "/dealer-package-order",
     dealerPackageOrderSummary: "/dealer-package-order/summary",
     dealerPackageOrderDetail: (id: string | number) => `/dealer-package-order/${id}`,
+    dealerPackageOrderRetryPayment: (id: string | number) =>
+      `/dealer-package-order/${id}/retry-payment`,
     dealerPackageOrderDownload: (id: string | number) => `/dealer-package-order/${id}/download`,
     dealerPackageOrderPayout: "/dealer-package-order/payout",
     dealerPackageOrderPayouts: "/dealer-package-order/payouts",
@@ -45,8 +47,7 @@ export const API_ENDPOINTS = {
     updateProfile: "/dealer/profile",
   },
   payments: {
-    createIntent: "/payments/create-intent",
-    verify: "/payments/verify",
+    verify: "/payments/razorpay/verify",
     history: "/payments/history",
   },
   contact: {
