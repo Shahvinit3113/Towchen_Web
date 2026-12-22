@@ -46,14 +46,6 @@ export function constructMetadata({
     alternates: {
       canonical: canonicalUrl,
     },
-    icons: {
-      icon: [
-        { url: "/favicon.ico" },
-        { url: "/favicon.ico", sizes: "32x32" },
-      ],
-      shortcut: "/favicon.ico",
-      apple: "/favicon.ico",
-    },
     openGraph: {
       title: fullTitle,
       description,
