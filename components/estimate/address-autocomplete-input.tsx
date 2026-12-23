@@ -100,8 +100,10 @@ export function AddressAutocompleteInput({
     };
   }, [debouncedQuery]);
 
-  // Handle outside click to close dropdown
+  // Handle outside click to close dropdown only while open
   useEffect(() => {
+    if (!isOpen) return;
+
     function handleClickOutside(event: MouseEvent) {
       if (
         containerRef.current &&
@@ -115,7 +117,7 @@ export function AddressAutocompleteInput({
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, []);
+  }, [isOpen]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;

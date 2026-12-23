@@ -23,7 +23,12 @@ const SERVICE_BASE_RATES: Record<string, { base: number; perMile: number }> = {
 };
 
 export const towingApi = {
-  getServices: async (): Promise<{ success: boolean; services: any[]; options: any[] }> => {
+  getServices: async (): Promise<{
+    success: boolean;
+    source?: string;
+    services: any[];
+    options: any[];
+  }> => {
     try {
       const res = await fetch("/api/services");
       if (res.ok) {
