@@ -100,6 +100,15 @@ export async function openRazorpayCheckout(
       description: config.description || "Dealer Package Activation",
       order_id: config.orderId,
       prefill: config.prefill || {},
+      config: {
+        display: {
+          hide: [
+            { method: "emi" },
+            { method: "paylater" },
+            { method: "cardless_emi" },
+          ],
+        },
+      },
       theme: {
         color: "#003EF9",
       },

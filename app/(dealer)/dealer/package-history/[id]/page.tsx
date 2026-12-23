@@ -1,5 +1,5 @@
 "use client";
-import Swal, { showToast } from "@/lib/swal";
+import Swal, { showToast, showSharePaymentLinkModal } from "@/lib/swal";
 import { GeoData } from "@/lib/api/packages";
 import { LiveCameraModal } from "@/components/ui/live-camera-modal";
 import { TermsAndConditionsCard } from "@/components/packages/terms-and-conditions-card";
@@ -551,28 +551,55 @@ export default function DealerPackageDetailPage() {
           </button>
 
           {isPendingPayment ? (
-            <Button
-              onClick={async () => {
-                try {
-                  const retryRes = await packagesApi.retryDealerPackagePayment(order.id);
-                  if (retryRes?.razorpay?.orderId) {
-                    const rzpSuccess = await openRazorpayCheckout(retryRes.razorpay);
-                    await paymentsApi.verifyRazorpayPayment(rzpSuccess);
-                    showToast("success", "Payment completed! Package updated.");
-                    await loadOrderDetail();
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    const linkRes = await packagesApi.createDealerPackagePaymentLink(order.id);
+                    const modalRes = await showSharePaymentLinkModal({
+                      url: linkRes.url,
+                      orderNumber: order.order_number,
+                      amount: order.amount,
+                      customerName: order.customer?.customer_name,
+                      customerPhone: order.customer?.customer_number,
+                      expiresAt: linkRes.expires_at,
+                    });
+                    if (modalRes.isConfirmed) {
+                      showToast("success", "Payment link copied to clipboard!");
+                    }
+                  } catch (err: unknown) {
+                    showToast("error", (err as Error).message || "Failed to generate payment link.");
                   }
-                } catch (err: unknown) {
-                  if (err instanceof RazorpayCheckoutError && err.code === "DISMISSED") {
-                    showToast("info", err.message);
-                  } else {
-                    showToast("error", (err as Error).message || "Payment failed.");
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 sm:py-2 border-primary/40 text-primary hover:bg-primary/5"
+              >
+                <span>Share Payment Link</span>
+              </Button>
+              <Button
+                onClick={async () => {
+                  try {
+                    const retryRes = await packagesApi.retryDealerPackagePayment(order.id);
+                    if (retryRes?.razorpay?.orderId) {
+                      const rzpSuccess = await openRazorpayCheckout(retryRes.razorpay);
+                      await paymentsApi.verifyRazorpayPayment(rzpSuccess);
+                      showToast("success", "Payment completed! Package updated.");
+                      await loadOrderDetail();
+                    }
+                  } catch (err: unknown) {
+                    if (err instanceof RazorpayCheckoutError && err.code === "DISMISSED") {
+                      showToast("info", err.message);
+                    } else {
+                      showToast("error", (err as Error).message || "Payment failed.");
+                    }
                   }
-                }
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 sm:py-2 shadow-sm bg-orange-600 hover:bg-orange-700 text-white"
-            >
-              <span>Complete Payment</span>
-            </Button>
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 sm:py-2 shadow-sm bg-orange-600 hover:bg-orange-700 text-white"
+              >
+                <span>Complete Payment</span>
+              </Button>
+            </div>
           ) : (
             <Button
               onClick={handleDownload}

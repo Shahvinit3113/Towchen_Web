@@ -38,6 +38,7 @@ import {
   FileText,
   User,
   ShieldCheck,
+  Share2,
 } from "lucide-react";
 import {
   detectVehicleSegment,
@@ -49,6 +50,7 @@ import {
   showPendingInspectionModal,
   showOrderActiveModal,
   showOrderErrorModal,
+  showSharePaymentLinkModal,
 } from "@/lib/swal";
 import { LiveCameraModal } from "@/components/ui/live-camera-modal";
 import {
@@ -591,6 +593,76 @@ export default function DealerPackageFormPage() {
         showToast("error", errorMsg);
         showOrderErrorModal(errorMsg);
       }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleSharePaymentLink = async () => {
+    if (!selectedPlan) {
+      setErrors({ package: "Please select a package before generating a payment link" });
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      let targetOrderId = pendingOrderId;
+      let orderNum: string | undefined;
+      let orderAmount: number | undefined;
+
+      if (!targetOrderId) {
+        const hasInspectionImages = MANDATORY_INSPECTION_KEYS.every((k) => Boolean(files[k]));
+        const orderResponse = await packagesApi.submitDealerPackageOrder({
+          customerData: { ...formData },
+          vehicleData: {
+            ...formData,
+            odometerReading: Number(formData.odometerReading),
+            carSegment: selectedSegment,
+          },
+          packageData: {
+            planId: selectedPlan.id,
+            startDate: new Date().toISOString().split("T")[0],
+          },
+          files: files,
+          geoData: geoData || undefined,
+          uploaded_by_dealer: hasInspectionImages,
+        });
+        targetOrderId = orderResponse?.id ?? null;
+        orderNum = orderResponse?.order_number;
+        orderAmount = orderResponse?.amount;
+        if (targetOrderId) {
+          setPendingOrderId(targetOrderId);
+        }
+      }
+
+      if (!targetOrderId) {
+        throw new Error("Could not create package order for payment link.");
+      }
+
+      const linkRes = await packagesApi.createDealerPackagePaymentLink(targetOrderId);
+      try {
+        sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+
+      const modalRes = await showSharePaymentLinkModal({
+        url: linkRes.url,
+        orderNumber: linkRes.order_number || orderNum,
+        amount: linkRes.amount ?? orderAmount,
+        customerName: formData.name,
+        customerPhone: formData.number,
+        expiresAt: linkRes.expires_at,
+      });
+
+      if (modalRes.isConfirmed) {
+        showToast("success", "Payment link copied to clipboard!");
+      }
+      router.push("/dealer/package-history");
+    } catch (err: unknown) {
+      const errorMsg = (err as Error).message || "Failed to generate shareable payment link.";
+      showToast("error", errorMsg);
+      showOrderErrorModal(errorMsg);
     } finally {
       setIsProcessing(false);
     }
@@ -1537,22 +1609,36 @@ export default function DealerPackageFormPage() {
               </Button>
             )}
 
-            <Button
-              type="submit"
-              isLoading={isProcessing}
-              className="font-bold w-full sm:w-64 shadow-md sm:shadow-lg hover:shadow-xl transition-shadow bg-primary hover:bg-secondary text-white h-12 sm:h-11 cursor-pointer text-sm"
-            >
-              {currentStep < 5 ? (
-                <>
-                  Next Step <ArrowRight className="h-4 w-4 ml-1.5" />
-                </>
-              ) : (
-                <>
-                  {pendingOrderId ? "Retry Payment" : "Proceed to Pay & Activate"}{" "}
-                  <CheckCircle2 className="h-4 w-4 ml-1.5" />
-                </>
+            <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+              {currentStep === 5 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isProcessing}
+                  onClick={handleSharePaymentLink}
+                  className="font-bold w-full sm:w-auto border-primary/40 text-primary hover:bg-primary/5 h-12 sm:h-11 cursor-pointer text-sm"
+                >
+                  <Share2 className="h-4 w-4 mr-1.5" />
+                  Share Payment Link
+                </Button>
               )}
-            </Button>
+              <Button
+                type="submit"
+                isLoading={isProcessing}
+                className="font-bold w-full sm:w-64 shadow-md sm:shadow-lg hover:shadow-xl transition-shadow bg-primary hover:bg-secondary text-white h-12 sm:h-11 cursor-pointer text-sm"
+              >
+                {currentStep < 5 ? (
+                  <>
+                    Next Step <ArrowRight className="h-4 w-4 ml-1.5" />
+                  </>
+                ) : (
+                  <>
+                    {pendingOrderId ? "Retry Payment" : "Proceed to Pay & Activate"}{" "}
+                    <CheckCircle2 className="h-4 w-4 ml-1.5" />
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </div>
       </form>

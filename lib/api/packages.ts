@@ -195,6 +195,13 @@ export const packagesApi = {
     return res?.data?.data ?? res?.data;
   },
 
+  createDealerPackagePaymentLink: async (orderId: number | string) => {
+    const res = await api.post<any>(
+      API_ENDPOINTS.packages.dealerPackageOrderPaymentLink(orderId)
+    );
+    return res?.data?.data ?? res?.data;
+  },
+
   getDealerPackageOrders: async (params?: {
     page?: number;
     limit?: number;

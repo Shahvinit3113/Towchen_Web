@@ -103,9 +103,15 @@ export async function apiClient<T>(
       } catch {
         errorData = { message: response.statusText };
       }
+      const rawMsg = errorData?.message;
+      const normalizedMsg = Array.isArray(rawMsg)
+        ? rawMsg.join(", ")
+        : typeof rawMsg === "string" && rawMsg.trim()
+          ? rawMsg
+          : `API request failed with status ${response.status}`;
       throw new ApiError(
         response.status,
-        errorData.message || `API request failed with status ${response.status}`,
+        normalizedMsg,
         errorData.errors
       );
     }

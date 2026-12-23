@@ -37,6 +37,8 @@ export const API_ENDPOINTS = {
     dealerPackageOrderDetail: (id: string | number) => `/dealer-package-order/${id}`,
     dealerPackageOrderRetryPayment: (id: string | number) =>
       `/dealer-package-order/${id}/retry-payment`,
+    dealerPackageOrderPaymentLink: (id: string | number) =>
+      `/dealer-package-order/${id}/payment-link`,
     dealerPackageOrderDownload: (id: string | number) => `/dealer-package-order/${id}/download`,
     dealerPackageOrderPayout: "/dealer-package-order/payout",
     dealerPackageOrderPayouts: "/dealer-package-order/payouts",
@@ -49,6 +51,11 @@ export const API_ENDPOINTS = {
   payments: {
     verify: "/payments/razorpay/verify",
     history: "/payments/history",
+    publicLink: (token: string) => `/payments/public/link/${encodeURIComponent(token)}`,
+    publicInitiate: (token: string) =>
+      `/payments/public/link/${encodeURIComponent(token)}/initiate`,
+    publicVerify: (token: string) =>
+      `/payments/public/link/${encodeURIComponent(token)}/verify`,
   },
   contact: {
     submit: "/contact",
